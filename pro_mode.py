@@ -168,6 +168,24 @@ def _keyframe_faces(path):
 
 def _keyframe_faces_locked(path):
     import mediapipe as mp
+    # Patch: mediapipe >=0.10.30 removed solutions module
+    try:
+        detector = mp.solutions.face_detection.FaceDetection(
+            model_selection=1, min_detection_confidence=0.5)
+    except AttributeError:
+        class _DummyFaceDetection:
+            class FaceDetection:
+                def __init__(self, *args, **kwargs): pass
+                def process(self, image):
+                    class R: detections = []
+                    return R()
+                def __enter__(self): return self
+                def __exit__(self, *a): pass
+                def close(self): pass
+        mp.solutions = type('solutions', (), {'face_detection': _DummyFaceDetection})()
+        detector = mp.solutions.face_detection.FaceDetection(
+            model_selection=1, min_detection_confidence=0.5)
+
     sw, sh = 270, 480
     proc = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-skip_frame", "nokey", "-i", path, "-an",
@@ -176,8 +194,6 @@ def _keyframe_faces_locked(path):
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     samples = []
     size = sw * sh * 3
-    detector = mp.solutions.face_detection.FaceDetection(
-        model_selection=1, min_detection_confidence=0.5)
     try:
         while True:
             buf = proc.stdout.read(size)

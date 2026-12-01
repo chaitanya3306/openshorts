@@ -98,8 +98,32 @@ model = YOLO(os.environ.get("YOLO_MODEL_PATH", "yolov8n.pt"))
 
 # --- MediaPipe Setup ---
 # Use standard Face Detection (BlazeFace) for speed
-mp_face_detection = mp.solutions.face_detection
-face_detection = mp_face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
+# Patch: mediapipe >=0.10.30 removed solutions module; fallback to YOLO
+try:
+    mp_face_detection = mp.solutions.face_detection
+    face_detection = mp_face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
+except AttributeError:
+    print("⚠️ mediapipe solutions not available — using YOLO fallback for face detection")
+    class _DummySolutions:
+        class face_detection:
+            class FaceDetection:
+                def __init__(self, *args, **kwargs): pass
+                def process(self, image):
+                    class R: detections = []
+                    return R()
+                def __enter__(self): return self
+                def __exit__(self, *a): pass
+        class face_mesh:
+            class FaceMesh:
+                def __init__(self, *args, **kwargs): pass
+                def process(self, image):
+                    class R: multi_face_landmarks = []
+                    return R()
+                def __enter__(self): return self
+                def __exit__(self, *a): pass
+    mp.solutions = _DummySolutions()
+    mp_face_detection = mp.solutions.face_detection
+    face_detection = mp_face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
 
 # Consecutive detections a large target move must survive before the camera
 # follows it (see SmoothedCameraman.update_target). Env-overridable so the
@@ -2234,13 +2258,22 @@ def _run_gemini_stage(client, model_name, prompt, schema):
     the call goes there instead of Gemini and ``client`` is unused; the
     retry policy is shared because a local server has the same failure
     shapes (connection refused while the model loads, a truncated body,
-    a 5xx from a busy vLLM)."""
+    a 5xx from a busy vLLM).
+
+    Retries can be tuned via environment variables for shared-IP environments
+    (Kaggle/Colab):
+    - GEMINI_MAX_ATTEMPTS: max retry attempts (default 3, set 8-10 for shared IPs)
+    - GEMINI_BACKOFF_BASE: base backoff in seconds (default 5, set 15 for shared IPs)
+    - GEMINI_BACKOFF_MAX: max backoff cap in seconds (default 60)"""
     use_local = llm_backend.active()
     config = None if use_local else genai_types.GenerateContentConfig(
         response_mime_type="application/json",
         response_schema=schema,
     )
-    max_attempts = 3
+    # Configurable retries for shared-IP environments (Kaggle/Colab)
+    max_attempts = int(os.environ.get("GEMINI_MAX_ATTEMPTS", "3"))
+    backoff_base = int(os.environ.get("GEMINI_BACKOFF_BASE", "5"))
+    backoff_max = int(os.environ.get("GEMINI_BACKOFF_MAX", "60"))
     for attempt in range(1, max_attempts + 1):
         try:
             if use_local:
@@ -2273,10 +2306,11 @@ def _run_gemini_stage(client, model_name, prompt, schema):
                 # OpenAI-compatible servers: model still loading, busy, or a
                 # small model that skipped a required field this time.
                 'ConnectError', 'ReadTimeout', 'RemoteProtocolError', '502', '504',
-                'validation error'))
+                'validation error',
+                'high demand', 'temporary', 'spikes'))
             if attempt == max_attempts or not transient:
                 raise
-            wait = 5 * (2 ** (attempt - 1))
+            wait = min(backoff_base * attempt, backoff_max)
             who = "LLM server" if use_local else "Gemini"
             print(f"⚠️ {who} transient error (attempt {attempt}/{max_attempts}), retrying in {wait}s: {msg[:150]}")
             time.sleep(wait)

@@ -33,6 +33,15 @@ import tempfile
 import threading
 import time
 
+# Patch av.open to strip metadata_errors (PyAV 19.0.2 doesn't support it)
+# This must run BEFORE faster_whisper imports av
+import av
+_original_av_open = av.open
+def _patched_av_open(*args, **kwargs):
+    kwargs.pop('metadata_errors', None)
+    return _original_av_open(*args, **kwargs)
+av.open = _patched_av_open
+
 from subtitles import (
     get_whisper_config,
     WHISPER_TRANSCRIBE_PARAMS,
