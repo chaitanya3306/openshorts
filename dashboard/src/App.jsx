@@ -1316,6 +1316,10 @@ function App() {
           output_format: data.outputFormat || 'auto',
           ...Object.fromEntries(Object.entries(advanced).filter(([, v]) => v != null)),
         });
+      } else if (data.type === 'import') {
+        // Import pre-generated clips from output/imported_clips/
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify({});
       } else {
         const formData = new FormData();
         formData.append('file', data.payload);
@@ -1327,7 +1331,8 @@ function App() {
         body = formData;
       }
 
-      const res = await apiFetch('/api/process', { method: 'POST', headers, body });
+      const endpoint = data.type === 'import' ? '/api/import-clips' : '/api/process';
+      const res = await apiFetch(endpoint, { method: 'POST', headers, body });
 
       if (!res.ok) throw new Error(await res.text());
       const resData = await res.json();
@@ -1351,6 +1356,20 @@ function App() {
       }
       if (data.type === 'thumbnail_session') {
         setProcessingMedia({ type: 'server', payload: `/api/source/${resData.job_id}` });
+      }
+      // For import, the job is already completed — fetch status to load clips
+      if (data.type === 'import') {
+        setStatus('completed');
+        // Fetch job status to get the clips
+        try {
+          const statusRes = await apiFetch(`/api/status/${resData.job_id}`);
+          if (statusRes.ok) {
+            const statusData = await statusRes.json();
+            setResults(statusData.result);
+          }
+        } catch (e) {
+          console.error('Failed to fetch imported job status:', e);
+        }
       }
       // Minutes are reserved at job start, not at complete.
       refreshMe();

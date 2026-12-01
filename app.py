@@ -4452,6 +4452,10 @@ app.include_router(_mcp_server.router)
 import free_tools as _free_tools
 app.include_router(_free_tools.router)
 
+# Direct social posting (Instagram + YouTube) - no Upload-Post middleman
+import direct_social
+app.include_router(direct_social.router)
+
 # Enable CORS for frontend. Cloud mode locks this down to the configured origins;
 # self-host keeps the permissive wildcard it has always used.
 app.add_middleware(
@@ -6452,6 +6456,90 @@ async def process_endpoint(
 
     return {"job_id": job_id, "status": "queued", "partial": partial,
             "first_video": bool(getattr(request.state, "first_video", False))}
+
+
+@app.post("/api/import-clips")
+async def import_clips_endpoint(request: Request):
+    """Import pre-generated clips from output/imported_clips/ into a new job.
+
+    This allows using clips generated elsewhere (e.g., on Kaggle) with all
+    dashboard features: captions, layouts, hooks, pro-mode, thumbnails, social posting.
+    """
+    api_key = await resolve_gemini(request)
+    if not api_key and not (llm_backend.active() and not BILLING_ENABLED):
+        raise gemini_missing_error()
+
+    user = await _user_from_request(request)
+    # In BYOK mode (BILLING_ENABLED=false), user is None - allow with a placeholder
+    user_id = user.id if user else 0
+
+    imported_dir = os.path.join(OUTPUT_DIR, "imported_clips")
+    if not os.path.isdir(imported_dir):
+        raise HTTPException(status_code=404, detail="No imported clips found. Place clips in output/imported_clips/")
+
+    # Find all video files in imported_clips
+    clip_files = sorted([
+        f for f in os.listdir(imported_dir)
+        if f.lower().endswith(('.mp4', '.mov', '.mkv', '.webm'))
+    ])
+    if not clip_files:
+        raise HTTPException(status_code=404, detail="No video clips found in output/imported_clips/")
+
+    # Create a new job
+    job_id = str(uuid.uuid4())
+    job_output_dir = os.path.join(OUTPUT_DIR, job_id)
+    os.makedirs(job_output_dir, exist_ok=True)
+
+    # Copy clips to job directory with canonical naming
+    base_name = "imported_video"
+    clips_data = {'shorts': [], 'transcript': {"language": "en", "segments": []}, 'source_video': 'imported', 'output_format': 'vertical'}
+
+    for i, clip_file in enumerate(clip_files):
+        src = os.path.join(imported_dir, clip_file)
+        # Use canonical naming: {base_name}_clip_{i+1}.mp4
+        clip_filename = f"{base_name}_clip_{i+1}.mp4"
+        dst = os.path.join(job_output_dir, clip_filename)
+        shutil.copy2(src, dst)
+
+        # Extract start/end from filename if possible, else use placeholder
+        # Expected format: subtitled_..._clip_N.mp4
+        start = 0.0
+        end = 60.0
+        # Try to parse clip number from filename
+        import re
+        m = re.search(r'clip[_\-]?(\d+)', clip_file, re.IGNORECASE)
+        clip_num = int(m.group(1)) if m else (i + 1)
+
+        clip = {
+            'start': start,
+            'end': end,
+            'video_title_for_youtube_short': f"Imported Clip {clip_num}",
+            'video_url': f"/videos/{job_id}/{clip_filename}",
+        }
+        clips_data['shorts'].append(clip)
+
+    # Write metadata.json
+    metadata_file = os.path.join(job_output_dir, f"{base_name}_metadata.json")
+    write_json_atomic(metadata_file, clips_data, indent=2)
+
+    # Persist owner (if authenticated)
+    if user:
+        with open(os.path.join(job_output_dir, ".owner"), "w") as f:
+            f.write(str(user.id))
+
+    # Create job record
+    jobs[job_id] = {
+        'status': 'completed',
+        'logs': _TimedLog(["📥 Clips imported from output/imported_clips/"]),
+        'output_dir': job_output_dir,
+        'user_id': user_id,
+        'result': {'clips': clips_data['shorts'], 'cost_analysis': None},
+        'watermark': False,
+    }
+
+    print(f"📥 Imported {len(clip_files)} clips as job {job_id} for user {user_id}")
+    return {"job_id": job_id, "status": "completed", "clips": len(clip_files)}
+
 
 def _job_view_from_disk(job_id):
     """What the disk says about a job this instance does not hold in memory.

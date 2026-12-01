@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link2, Upload, FileVideo, X, Info, Loader2, ChevronDown } from 'lucide-react';
+import { Link2, Upload, FileVideo, X, Info, Loader2, ChevronDown, DownloadCloud } from 'lucide-react';
 import { track } from '../lib/analytics';
 import { getApiUrl } from '../config';
 import SourceCost from './SourceCost';
@@ -36,7 +36,7 @@ export default function MediaInput({ onProcess, isProcessing }) {
     const { plan } = useAuth();
     const [youtubeUrlEnabled, setYoutubeUrlEnabled] = useState(true);
     // File upload is the primary path; the link is secondary.
-    const [mode, setMode] = useState('file'); // 'file' | 'url'
+    const [mode, setMode] = useState('file'); // 'file' | 'url' | 'import'
     const [url, setUrl] = useState('');
     const [file, setFile] = useState(null);
     const [fileSeconds, setFileSeconds] = useState(null);
@@ -142,6 +142,8 @@ export default function MediaInput({ onProcess, isProcessing }) {
             onProcess({ type: 'url', payload: url, acknowledged: true, outputFormat, ...advanced });
         } else if (mode === 'file' && file && !fileTooShort) {
             onProcess({ type: 'file', payload: file, acknowledged: true, outputFormat, ...advanced });
+        } else if (mode === 'import') {
+            onProcess({ type: 'import', payload: null, acknowledged: true, outputFormat, ...advanced });
         }
     };
 
@@ -178,6 +180,16 @@ export default function MediaInput({ onProcess, isProcessing }) {
                         Video URL
                     </button>
                 )}
+                <button
+                    onClick={() => setMode('import')}
+                    className={`flex items-center gap-2 pb-3 px-1 -mb-px border-b-2 text-sm lowercase whitespace-nowrap transition-colors ${mode === 'import'
+                        ? 'text-ink border-brass'
+                        : 'text-muted border-transparent hover:text-ink2'
+                        }`}
+                >
+                    <DownloadCloud size={16} className={`hidden sm:block ${mode === 'import' ? 'text-brass' : ''}`} />
+                    Import Clips
+                </button>
             </div>
 
             <form onSubmit={handleSubmit}>
@@ -217,6 +229,34 @@ export default function MediaInput({ onProcess, isProcessing }) {
                                     </div>
                                 )}
                             </div>
+                        </div>
+                    </div>
+                ) : mode === 'import' ? (
+                    <div className="space-y-4" data-tutorial="drop-zone">
+                        <div className="card p-6 text-center">
+                            <DownloadCloud className="mx-auto mb-3 text-muted" size={32} />
+                            <p className="text-ink2 mb-2">Import Pre-Generated Clips</p>
+                            <p className="readout mb-4">
+                                Place your clips in <code className="bg-paper3 px-1.5 py-0.5 rounded text-xs">output/imported_clips/</code>
+                                on the server, then click Import to create a job you can edit, add hooks, captions, thumbnails, and post to socials.
+                            </p>
+                            <p className="text-xs text-muted mb-4">
+                                Supported formats: MP4, MOV, MKV, WebM
+                            </p>
+                            <button
+                                type="submit"
+                                disabled={isProcessing}
+                                className="btn-primary"
+                            >
+                                {isProcessing ? (
+                                    <>
+                                        <Loader2 size={16} className="animate-spin mr-2" />
+                                        Importing...
+                                    </>
+                                ) : (
+                                    'Import Clips'
+                                )}
+                            </button>
                         </div>
                     </div>
                 ) : (

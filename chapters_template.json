@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Intro & Setup",
+    "start_time": 0,
+    "end_time": 600
+  },
+  {
+    "title": "First Heist - Jewelry Store",
+    "start_time": 600,
+    "end_time": 1800
+  },
+  {
+    "title": "Bank Robbery Attempt",
+    "start_time": 1800,
+    "end_time": 3600
+  },
+  {
+    "title": "High Security Bank",
+    "start_time": 3600,
+    "end_time": 5400
+  },
+  {
+    "title": "Final Escape & Dad's Car Reveal",
+    "start_time": 5400,
+    "end_time": 7200
+  }
+]

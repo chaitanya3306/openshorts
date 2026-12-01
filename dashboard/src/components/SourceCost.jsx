@@ -38,6 +38,8 @@ export default function SourceCost({ mode, url, fileSeconds, range, onRangeChang
         setPicking(false);
         onRangeChange(null);
         if (!isManaged) return undefined;
+        // Import mode has no cost estimation - clips are already generated
+        if (mode === 'import') return undefined;
         let body = null;
         if (mode === 'url' && looksLikeUrl(url)) body = { url: url.trim() };
         else if (mode === 'file' && fileSeconds > 0) body = { seconds: fileSeconds };

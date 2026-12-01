@@ -293,6 +293,10 @@ def _x264_with_preset(args):
     preset = os.environ.get("X264_PRESET", "").strip().lower()
     if preset in _X264_PRESETS:
         args[args.index("-preset") + 1] = preset
+    # Limit libx264 encoder threads (default = all cores → OOM on parallel clips)
+    n = os.environ.get("FFMPEG_THREADS", "").strip()
+    if n.isdigit() and int(n) > 0:
+        args += ["-x264-params", f"threads={n}"]
     return args
 
 

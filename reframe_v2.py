@@ -29,6 +29,7 @@ import punch_in
 import screencast_layout
 import layout_ranges
 import split_layout
+import panel_layout
 from ffmpeg_utils import (video_encode_args, blurred_backdrop, escape_filter_value,
                           QUALITY_FAST, METADATA_SCRUB)
 
@@ -716,6 +717,19 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
         splits[start_f] = centres
         split_scene_of[start_f] = scene_idx
 
+    # PANEL layout: 3-4 people tiled (upgrade on GENERAL, like SPLIT)
+    panels = {}
+    panel_scene_of = {}
+    detected_panels = {} if passthrough else panel_layout.detect_panel_scenes(
+        input_video, scenes, strategies)
+    for scene_idx, centres in detected_panels.items():
+        strategies[scene_idx] = 'PANEL'
+        start_f = scene_boundaries[scene_idx][0]
+        panels[start_f] = centres
+        panel_scene_of[start_f] = scene_idx
+    if panels:
+        print(f"   👥 PANEL layout on {len(panels)} scene(s)")
+
     # Geometry alone will stack a scene where one person never speaks. Ask who
     # is actually talking before spending half the frame on the other one.
     alternates = {}
@@ -786,6 +800,7 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
                 plan, centre = 'INSET', None
             strategies[scene_idx] = plan
             splits.pop(start_f, None)
+            panels.pop(start_f, None)
             if plan == 'SCREENCAST':
                 screencasts[start_f] = centre  # (face centre, content columns)
             elif plan == 'INSET':
@@ -888,6 +903,10 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
                 left, right = splits[start_f]
                 graph = split_layout.split_filtergraph(
                     orig_w, orig_h, out_w, out_h, left, right)
+            elif strategy == 'PANEL':
+                centres = panels[start_f]
+                graph = panel_layout.panel_filtergraph(
+                    orig_w, orig_h, out_w, out_h, centres)
             elif strategy == 'GENERAL':
                 graph = general_filtergraph(out_w, out_h,
                                             orig_w=orig_w, orig_h=orig_h)

@@ -9,6 +9,34 @@ services:
       - /app/__pycache__
       - ./output:/app/output
     restart: unless-stopped
+    environment:
+      - FFMPEG_THREADS=4
+      - MAX_CONCURRENT_JOBS=1
+      - WHISPER_MODEL=medium
+      - WHISPER_DEVICE=cuda
+      - WHISPER_COMPUTE=float16
+      - FFMPEG_ENCODER=auto
+      - JOB_NVENC_SLOTS=2
+      - EARLY_AUDIO=1
+      - AUTO_CAPTIONS=1
+      - AUTO_HOOK=1
+      - CLIP_WORKERS=2
+      - SCENE_DETECT_THRESHOLD=0.4
+      # Direct Social Posting (OAuth) - uncomment and fill in to enable
+      # - FACEBOOK_APP_ID=your-facebook-app-id
+      # - FACEBOOK_APP_SECRET=your-facebook-app-secret
+      # - GOOGLE_CLIENT_ID=your-google-client-id
+      # - GOOGLE_CLIENT_SECRET=your-google-client-secret
+      - SOCIAL_REDIRECT_URI=http://localhost:8000/api/social/callback
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
 
   frontend:
     build:
@@ -24,19 +52,21 @@ services:
     depends_on:
       - backend
 
-  renderer:
-    build:
-      context: .
-      dockerfile: render-service/Dockerfile
-    container_name: openshorts-renderer
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./output:/output
-    environment:
-      - REMOTION_BUNDLE_PATH=/app/remotion
-      - OUTPUT_DIR=/output
-      - PORT=3100
-    restart: unless-stopped
-    depends_on:
-      - backend
+  # renderer: DISABLED - Remotion version mismatch (Interactive export removed in 4.x)
+  # Uncomment and fix remotion version in render-service/package.json & remotion/package.json to re-enable
+  # renderer:
+  #   build:
+  #     context: .
+  #     dockerfile: render-service/Dockerfile
+  #   container_name: openshorts-renderer
+  #   ports:
+  #     - "3100:3100"
+  #   volumes:
+  #     - ./output:/output
+  #   environment:
+  #     - REMOTION_BUNDLE_PATH=/app/remotion
+  #     - OUTPUT_DIR=/output
+  #     - PORT=3100
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - backend
