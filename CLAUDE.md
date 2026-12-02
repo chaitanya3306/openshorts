@@ -122,3 +122,23 @@ Ingest (yt-dlp or upload) → transcription (word timestamps) → scene detectio
 - After every `git push`, wait for the commit's workflow and confirm it is green: `ci-wait` if available, or `gh run watch $(gh run list -c $(git rev-parse HEAD) -L1 --json databaseId -q ".[0].databaseId") --exit-status`.
 - If it is red: fix, push, check again. Never report the task as done with a red CI.
 - Every push to `main` redeploys the API; the dashboard app redeploys only when the push changes `dashboard/`. Batch small commits (tests, docs) with the next real change when possible.
+
+## Improvement Process (Phase 2+)
+
+**One improvement per task.** Each task = one diagnostic → one decision → one implementation (or documented no-op).
+
+**Evidence labeling — every claim must be tagged:**
+- `MEASURED` — observed on real frames, real clips, real pipeline runs
+- `THEORETICAL` — extrapolated, synthetic, or untested hypothesis
+
+**New behavior behind env params with old behavior as default:**
+- Any layout/reframing/selection change adds `ENV_VAR_NAME` (default = old value)
+- Operator can opt in; CI/tests run with defaults (old behavior)
+- Example: `PANEL_VERTICAL_BIAS=0.30` (default 0.42)
+
+**Outputs under `evaluation/runs/<phase>_<n>/`:**
+- Phase 2 #1 → `evaluation/runs/phase2_1/`
+- Contact sheets, JSON metrics, before/after comparisons
+- Never touch `evaluation/baseline_final/` (frozen gold standard)
+
+**Phase gate:** Implementation only if evidence shows MEASURED improvement across relevant layouts (3-person AND 4-person for PANEL). Mixed or synthetic-only evidence → document missing measurement and stop.
