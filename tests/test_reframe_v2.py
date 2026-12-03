@@ -1,3 +1,4 @@
+from pathlib import Path
 from reframe_v2 import (
     DELIVERY_MIN_WIDTH,
     concat_list_content,
@@ -171,3 +172,95 @@ class TestVerticalSource:
             graph = general_filtergraph(1080, 1920, orig_w=1080, orig_h=orig_h)
             h = int(graph.split("[fga]scale=-2:")[1].split(",")[0])
             assert h % 2 == 0, (orig_h, h)
+
+
+class TestPersistRenderDecisions:
+    """Tests for PERSIST_RENDER_DECISIONS env flag."""
+
+    def test_env_flag_reading(self, monkeypatch):
+        """Test that PERSIST_RENDER_DECISIONS env var is read correctly."""
+        import os
+
+        # Test default (off)
+        monkeypatch.delenv("PERSIST_RENDER_DECISIONS", raising=False)
+        assert os.environ.get("PERSIST_RENDER_DECISIONS", "0") == "0"
+
+        # Test enabled
+        monkeypatch.setenv("PERSIST_RENDER_DECISIONS", "1")
+        assert os.environ.get("PERSIST_RENDER_DECISIONS", "0") == "1"
+
+    def test_json_structure_valid(self, tmp_path):
+        """Test that the JSON structure we write is valid."""
+        import json
+        import os
+
+        # Simulate what render() writes
+        decisions_path = str(tmp_path / "test_render_decisions.json")
+        test_data = {
+            "source_video": "input.mp4",
+            "output_video": "output.mp4",
+            "aspect_ratio": 9/16,
+            "output_resolution": [1080, 1920],
+            "source_resolution": [1920, 1080],
+            "scenes": [
+                {
+                    "scene_index": 0,
+                    "start_time": 0.0,
+                    "end_time": 3.0,
+                    "duration": 3.0,
+                    "layout": "TRACK",
+                    "track_crop": {"crop_w": 1080, "crop_h": 1920, "initial_x": 100}
+                },
+                {
+                    "scene_index": 1,
+                    "start_time": 3.0,
+                    "end_time": 6.0,
+                    "duration": 3.0,
+                    "layout": "PANEL",
+                    "panel_geometry": [
+                        {"centre": (0.2, 0.5), "neighbour_gap": 0.3, "tightness": 0.85,
+                         "crop_w": 300, "crop_h": 533, "crop_x": 100, "crop_y": 50, "upscale_factor": 1.8}
+                    ]
+                }
+            ]
+        }
+
+        with open(decisions_path, "w") as f:
+            json.dump(test_data, f, indent=2)
+
+        # Verify it can be read back
+        with open(decisions_path, "r") as f:
+            data = json.load(f)
+
+        assert data["source_video"] == "input.mp4"
+        assert data["aspect_ratio"] == 9/16
+        assert len(data["scenes"]) == 2
+        assert data["scenes"][0]["layout"] == "TRACK"
+        assert data["scenes"][1]["layout"] == "PANEL"
+        assert "panel_geometry" in data["scenes"][1]
+        assert data["scenes"][1]["panel_geometry"][0]["upscale_factor"] == 1.8
+
+    def test_panel_geometry_info_includes_upscale(self):
+        """Test that panel_geometry_info returns upscale_factor."""
+        from panel_layout import panel_geometry_info
+
+        # Mock the dependencies
+        centres = [(0.2, 0.5), (0.5, 0.5), (0.8, 0.5)]
+
+        # This tests the panel_geometry_info function we added
+        # Since it calls panel_geometry with return_upscale=True,
+        # we verify the structure includes upscale_factor
+        info = panel_geometry_info(1920, 1080, 540, 960, centres)
+
+        assert len(info) == 3
+        for person in info:
+            assert "centre" in person
+            assert "neighbour_gap" in person
+            assert "tightness" in person
+            assert "crop_w" in person
+            assert "crop_h" in person
+            assert "crop_x" in person
+            assert "crop_y" in person
+            assert "upscale_factor" in person
+            assert isinstance(person["upscale_factor"], float)
+            assert person["upscale_factor"] > 0

@@ -18,6 +18,7 @@ Pure helpers (sendcmd/concat generation, scene slicing) have no heavy imports
 so they stay unit-testable in CI.
 """
 import os
+import json
 import subprocess
 import tempfile
 
@@ -666,6 +667,11 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
     import main as m
     content_ranges = content_ranges or []
 
+    # PERSIST_RENDER_DECISIONS: when enabled, write render_decisions.json next
+    # to the output clip with per-scene layout, timestamps, and PANEL geometry.
+    persist_decisions = os.environ.get("PERSIST_RENDER_DECISIONS", "0") == "1"
+    render_decisions = [] if persist_decisions else None
+
     print("   🚀 Reframe engine v2 (ffmpeg-native render)")
     scenes, fps = m.detect_scenes(input_video)
     fps = float(fps)  # PySceneDetect can hand back a Fraction
@@ -883,6 +889,15 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
             dur = (end_f - start_f) / fps
             boxes = None
 
+            # Collect render decisions for persistence
+            scene_decision = {
+                "scene_index": idx,
+                "start_time": round(ss, 3),
+                "end_time": round(ss + dur, 3),
+                "duration": round(dur, 3),
+                "layout": strategy,
+            }
+
             if strategy == 'INSET':
                 graph = camera_inset.inset_filtergraph(
                     orig_w, orig_h, out_w, out_h, insets.get(start_f, inset))
@@ -903,10 +918,20 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
                 left, right = splits[start_f]
                 graph = split_layout.split_filtergraph(
                     orig_w, orig_h, out_w, out_h, left, right)
+                if persist_decisions:
+                    scene_decision["split_centres"] = {
+                        "left": left,
+                        "right": right,
+                    }
             elif strategy == 'PANEL':
                 centres = panels[start_f]
                 graph = panel_layout.panel_filtergraph(
                     orig_w, orig_h, out_w, out_h, centres)
+                if persist_decisions:
+                    # Get panel geometry info including upscale factor
+                    panel_info = panel_layout.panel_geometry_info(
+                        orig_w, orig_h, out_w // 2, out_h // 2, centres)
+                    scene_decision["panel_geometry"] = panel_info
             elif strategy == 'GENERAL':
                 graph = general_filtergraph(out_w, out_h,
                                             orig_w=orig_w, orig_h=orig_h)
@@ -938,6 +963,16 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
                     f"crop@c={init},"
                     f"scale={out_w}:{out_h},setsar=1[v]"
                 )
+                if persist_decisions:
+                    scene_decision["track_crop"] = {
+                        "crop_w": crop_w,
+                        "crop_h": crop_h,
+                        "initial_x": seg_xs[0] if seg_xs else 0,
+                    }
+
+            if persist_decisions:
+                render_decisions.append(scene_decision)
+
             specs.append((ss, dur, graph, boxes))
 
         encode_scenes(input_video, specs, orig_w, orig_h, out_w, out_h, fps,
@@ -945,6 +980,20 @@ def render(input_video, final_output_video, aspect_ratio, content_ranges=None,
     finally:
         import shutil
         shutil.rmtree(workdir, ignore_errors=True)
+
+    # Write render decisions JSON if enabled
+    if persist_decisions and render_decisions is not None:
+        decisions_path = os.path.splitext(final_output_video)[0] + "_render_decisions.json"
+        with open(decisions_path, "w") as f:
+            json.dump({
+                "source_video": input_video,
+                "output_video": final_output_video,
+                "aspect_ratio": aspect_ratio,
+                "output_resolution": [out_w, out_h],
+                "source_resolution": [orig_w, orig_h],
+                "scenes": render_decisions,
+            }, f, indent=2)
+        print(f"   📝 Render decisions saved to {decisions_path}")
 
     # Tell the caption pass which stretches are stacked, and the hook where a
     # WIDE picture sits (see layout_ranges).

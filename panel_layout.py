@@ -136,7 +136,7 @@ def analyze_scene(frames, frame_w):
 
 
 def panel_geometry(orig_w, orig_h, tile_w, tile_h, centre, tightness=None,
-                   neighbour_gap=None):
+                   neighbour_gap=None, return_upscale=False):
     """Crop (w, h, x, y) framing one person for one tile.
 
     ``neighbour_gap`` is the distance to the closest other participant. It is
@@ -147,6 +147,9 @@ def panel_geometry(orig_w, orig_h, tile_w, tile_h, centre, tightness=None,
     Clamping the crop to the space a person actually owns fixes the framing at
     the cost of upscaling, which is the right trade: a band showing the wrong
     person is broken, a soft one is merely worse.
+
+    If ``return_upscale`` is True, also returns the upscale factor
+    (tile_w / crop_w) as a 5th element.
     """
     tightness = PANEL_TIGHTNESS if tightness is None else tightness
     aspect = tile_w / float(tile_h)
@@ -170,7 +173,12 @@ def panel_geometry(orig_w, orig_h, tile_w, tile_h, centre, tightness=None,
     cx, cy = centre[0], centre[1]
     x = max(0, min(int(round(cx - crop_w / 2.0)), orig_w - crop_w))
     y = max(0, min(int(round(cy - crop_h * 0.42)), orig_h - crop_h))
-    return crop_w, crop_h, x - (x % 2), y - (y % 2)
+
+    result = (crop_w, crop_h, x - (x % 2), y - (y % 2))
+    if return_upscale:
+        upscale_factor = tile_w / float(crop_w) if crop_w > 0 else 1.0
+        result = result + (round(upscale_factor, 3),)
+    return result
 
 
 def neighbour_gaps(centres):
@@ -209,6 +217,35 @@ def panel_filtergraph(orig_w, orig_h, out_w, out_h, centres):
                  "[top][bot]vstack=inputs=2,")
     parts.append(f"pad={out_w}:{out_h}:0:0,setsar=1[v]")
     return "".join(parts)
+
+
+def panel_geometry_info(orig_w, orig_h, tile_w, tile_h, centres):
+    """Return geometry info for PANEL scenes for render decisions persistence.
+
+    Returns a list of dicts, one per person/centre, with:
+    - centre: (x, y) as fractions of frame
+    - neighbour_gap: fraction of frame width to closest neighbour
+    - tightness: PANEL_TIGHTNESS value used
+    - crop_w, crop_h: source crop dimensions
+    - upscale_factor: tile_w / crop_w
+    """
+    gaps = neighbour_gaps(centres)
+    info = []
+    for i, centre in enumerate(centres):
+        cw, ch, cx, cy, upscale = panel_geometry(
+            orig_w, orig_h, tile_w, tile_h, centre,
+            neighbour_gap=gaps[i], return_upscale=True)
+        info.append({
+            "centre": centre,
+            "neighbour_gap": round(gaps[i] / orig_w, 4) if gaps[i] else None,
+            "tightness": PANEL_TIGHTNESS,
+            "crop_w": cw,
+            "crop_h": ch,
+            "crop_x": cx,
+            "crop_y": cy,
+            "upscale_factor": upscale,
+        })
+    return info
 
 
 def detect_panel_scenes(video_path, scenes, strategies, samples=None):
