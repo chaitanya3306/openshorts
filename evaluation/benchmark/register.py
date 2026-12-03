@@ -9,6 +9,7 @@ import csv
 import json
 import hashlib
 import subprocess
+import re
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
@@ -62,6 +63,13 @@ def parse_fps(r_frame_rate: str) -> float:
         return float(num) / float(den)
     except (ValueError, ZeroDivisionError):
         return 0.0
+
+
+def extract_leading_id(filename: str) -> Optional[str]:
+    """Extract leading number from filename (e.g., '03_podcast.mp4' -> '03').
+    Returns None if no leading number found."""
+    match = re.match(r'^(\d{2,})_', filename)
+    return match.group(1) if match else None
 
 
 def guess_type(filename: str) -> str:
@@ -136,20 +144,15 @@ def analyze_video(path: Path) -> Dict[str, Any]:
 
 
 def load_existing_manifest() -> Dict[str, Dict[str, str]]:
-    """Load existing manifest, return dict keyed by id (sha256 prefix)."""
+    """Load existing manifest, return dict keyed by filename."""
     if not MANIFEST_PATH.exists():
         return {}
     existing = {}
     with open(MANIFEST_PATH, "r", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            existing[row["id"]] = row
+            existing[row["filename"]] = row
     return existing
-
-
-def generate_id(sha256: str) -> str:
-    """Short id from sha256."""
-    return sha256[:12]
 
 
 def main():
@@ -178,24 +181,30 @@ def main():
         return
 
     rows = []
+    skipped = 0
     for path in video_files:
-        print(f"Processing: {path.name}")
+        vid_id = extract_leading_id(path.name)
+        if not vid_id:
+            print(f"  SKIP: {path.name} — no leading number (e.g., '03_name.mp4')")
+            skipped += 1
+            continue
+
+        print(f"Processing: {path.name} (id={vid_id})")
         try:
             data = analyze_video(path)
-            vid = generate_id(data["sha256"])
-            data["id"] = vid
+            data["id"] = vid_id
 
-            # Preserve manual columns from existing manifest
-            if vid in existing:
+            # Preserve manual columns from existing manifest (matched by filename)
+            if path.name in existing:
                 for col in MANUAL_COLUMNS:
-                    if existing[vid].get(col):
-                        data[col] = existing[vid][col]
+                    if existing[path.name].get(col):
+                        data[col] = existing[path.name][col]
 
             rows.append(data)
         except subprocess.CalledProcessError as e:
             print(f"  ffprobe failed: {e.stderr}")
             rows.append({
-                "id": "ERROR",
+                "id": vid_id,
                 "filename": path.name,
                 "type": "error (unverified)",
                 "source_url": "",
@@ -215,7 +224,7 @@ def main():
         except Exception as e:
             print(f"  Error: {e}")
             rows.append({
-                "id": "ERROR",
+                "id": vid_id,
                 "filename": path.name,
                 "type": "error (unverified)",
                 "source_url": "",
@@ -242,7 +251,7 @@ def main():
 
     # Print summary
     print(f"\nManifest written: {MANIFEST_PATH}")
-    print(f"{len(rows)} video(s) processed")
+    print(f"{len(rows)} video(s) processed, {skipped} skipped (no leading number)")
     for r in rows:
         flag_str = f" [{r['flags']}]" if r['flags'] else ""
         print(f"  {r['id']}  {r['filename']}  {r['duration_s']:.1f}s  {r['resolution']}  {r['type']}{flag_str}")

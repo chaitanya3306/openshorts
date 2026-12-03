@@ -6,11 +6,28 @@ This directory is **never copied into the repo**. The registry script reads from
 
 ---
 
+## Filename Convention (Required)
+
+Each video file **must** start with a 2+ digit number followed by underscore:
+
+```
+01_podcast_3p_roundtable.mp4   ✓  id="01"
+02_standup_comedy_set.mp4      ✓  id="02"
+03_gaming_highlights.mp4       ✓  id="03"
+podcast.mp4                    ✗  SKIPPED — no leading number
+1_intro.mp4                    ✗  SKIPPED — need 2+ digits
+```
+
+The leading number becomes the `id` column in the manifest and the `video_id` in ground truth.
+
+---
+
 ## Quick Start
 
 ```bash
 # 1. Place your benchmark .mp4 files in:
 #    C:\openshorts_benchmark\videos\
+#    (following the filename convention above)
 
 # 2. Run the registry (from repo root):
 cd C:/Users/shimp/OneDrive/Desktop/openshorts
@@ -27,7 +44,7 @@ python evaluation/benchmark/register.py
 
 | Column | Source | Overwrites on Re-run? |
 |--------|--------|----------------------|
-| `id` | sha256 prefix (12 chars) | Yes |
+| `id` | leading number from filename (e.g., "03") | Yes |
 | `filename` | filesystem | Yes |
 | `type` | heuristic from filename | **No** (manual) |
 | `source_url` | empty | **No** (manual) |
@@ -40,11 +57,13 @@ python evaluation/benchmark/register.py
 | `audio_channels` | ffprobe | Yes |
 | `bitrate` | ffprobe | Yes |
 | `file_size` | filesystem | Yes |
-| `sha256` | computed | Yes |
+| `sha256` | computed (full 64-char hex) | Yes |
 | `flags` | auto-detected | Yes |
 | `notes` | empty | **No** (manual) |
 
 **Manual columns (`type`, `source_url`, `license`, `notes`) are never overwritten.** Re-run `register.py` freely — your annotations persist.
+
+**Re-matching is by `filename`, not `id`.** If you rename a file, it will be treated as new (manual columns won't carry over). Keep filenames stable.
 
 ---
 
@@ -57,6 +76,7 @@ python evaluation/benchmark/register.py
 | `under_720p` | Height < 720 pixels |
 | `ffprobe_failed` | ffprobe returned error |
 | `processing_error` | Other script error |
+| *(no flag)* | File skipped — no leading number in filename |
 
 ---
 
@@ -66,12 +86,14 @@ File: `evaluation/benchmark/ground_truth/good_clips_TEMPLATE.csv` (copy to `good
 
 | Column | Format | Example |
 |--------|--------|---------|
-| `video_id` | 12-char id from manifest | `a1b2c3d4e5f6` |
+| `video_id` | 2+ digit id from manifest (e.g., `01`, `03`) | `01` |
 | `start` | `mm:ss` or `mm:ss.ms` | `01:30` or `01:30.500` |
 | `end` | `mm:ss` or `mm:ss.ms` | `02:15` or `02:15.250` |
-| `reason` | Free text | `"Strong opening hook, clear punchline"` |
+| `reason` | Free text describing why this segment is a "good clip" | `"Strong opening hook, clear punchline"` |
 
 Time format: minutes:seconds (optional .milliseconds). No hours — clips are expected to be < 60 min.
+
+**The template CSV has no comment lines** — all documentation is here in the README. The file parses as plain CSV.
 
 ---
 
@@ -84,7 +106,7 @@ Time format: minutes:seconds (optional .milliseconds). No hours — clips are ex
 
 ## Adding Videos
 
-1. Drop `.mp4` files into `C:\openshorts_benchmark\videos\`
+1. Drop `.mp4` files into `C:\openshorts_benchmark\videos\` using the filename convention (`NN_name.mp4`)
 2. Run `python evaluation/benchmark/register.py`
 3. Open `evaluation/benchmark/manifest.csv`
 4. Fill in `type`, `source_url`, `license`, `notes` for each row
