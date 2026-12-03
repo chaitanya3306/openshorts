@@ -1,0 +1,210 @@
+{
+  "generated_at": "2026-12-03",
+  "git_commit": "bb875a8302f79e22246478df808f780a757accb7",
+  "tool_versions": {
+    "ffmpeg": "8.0-full_build-www.gyan.dev",
+    "python": "3.13.3"
+  },
+  "env_vars_used": {
+    "PANEL_LAYOUT": "1",
+    "PANEL_TIGHTNESS": "0.85",
+    "NEIGHBOUR_GAP_FACTOR": "0.9 (hardcoded in panel_layout.py:163)",
+    "PANEL_VERTICAL_BIAS": "0.42 (hardcoded in panel_layout.py:172)",
+    "MAX_CONCURRENT_JOBS": "1",
+    "ASR_HOST_SLOTS": "1",
+    "JOB_NVENC_SLOTS": "2"
+  },
+  "baselines": [
+    {
+      "id": "imported_video_clip_1",
+      "source": {
+        "type": "imported",
+        "url_or_path": null,
+        "sha256": null,
+        "note": "MEASURED: metadata.json shows 'source_video': 'imported'. No source file exists locally. Original YouTube URL or local upload path unknown."
+      },
+      "clip_range": {
+        "start": 0.0,
+        "end": 60.0,
+        "duration": 28.529,
+        "note": "MEASURED: from metadata.json and evaluation JSON. Job metadata shows start=0, end=60 for all 5 clips. Actual clip duration 28.529s (from evaluation)."
+      },
+      "output_path": "output/030cd911-a4e2-4d1c-abdd-c58dfd8ebac2/imported_video_clip_1.mp4",
+      "pipeline_settings": {
+        "layout": "PANEL (heuristic, confidence 0.6)",
+        "transcription": "faster-whisper/Parakeet (empty transcript in metadata)",
+        "scene_detection": "TransNetV2/PySceneDetect",
+        "clip_selection": "Gemini gemini-3.1-flash-lite",
+        "reframing": "NVENC GPU pipeline",
+        "subtitles": "none",
+        "hooks": "none",
+        "dubbing": "none"
+      },
+      "missing_metadata": [
+        "source video URL/path",
+        "recipe.json",
+        "scenes.json",
+        "layout_ranges",
+        "per-scene layout decisions",
+        "panel_geometry inputs/outputs",
+        "transcript segments",
+        "hook data",
+        "subtitle file"
+      ]
+    },
+    {
+      "id": "imported_video_clip_2",
+      "source": {
+        "type": "imported",
+        "url_or_path": null,
+        "sha256": null,
+        "note": "MEASURED: metadata.json shows 'source_video': 'imported'. No source file exists locally. Original YouTube URL or local upload path unknown."
+      },
+      "clip_range": {
+        "start": 0.0,
+        "end": 60.0,
+        "duration": 26.318,
+        "note": "MEASURED: from metadata.json and evaluation JSON. Job metadata shows start=0, end=60 for all 5 clips. Actual clip duration 26.318s (from evaluation)."
+      },
+      "output_path": "output/030cd911-a4e2-4d1c-abdd-c58dfd8ebac2/imported_video_clip_2.mp4",
+      "pipeline_settings": {
+        "layout": "PANEL (heuristic, confidence 0.6)",
+        "transcription": "faster-whisper/Parakeet (empty transcript in metadata)",
+        "scene_detection": "TransNetV2/PySceneDetect",
+        "clip_selection": "Gemini gemini-3.1-flash-lite",
+        "reframing": "NVENC GPU pipeline",
+        "subtitles": "none",
+        "hooks": "none",
+        "dubbing": "none"
+      },
+      "missing_metadata": [
+        "source video URL/path",
+        "recipe.json",
+        "scenes.json",
+        "layout_ranges",
+        "per-scene layout decisions",
+        "panel_geometry inputs/outputs",
+        "transcript segments",
+        "hook data",
+        "subtitle file"
+      ]
+    },
+    {
+      "id": "imported_video_clip_3",
+      "source": {
+        "type": "imported",
+        "url_or_path": null,
+        "sha256": null,
+        "note": "MEASURED: metadata.json shows 'source_video': 'imported'. No source file exists locally. Original YouTube URL or local upload path unknown."
+      },
+      "clip_range": {
+        "start": 0.0,
+        "end": 60.0,
+        "duration": 26.36,
+        "note": "MEASURED: from metadata.json and evaluation JSON. Job metadata shows start=0, end=60 for all 5 clips. Actual clip duration 26.36s (from evaluation)."
+      },
+      "output_path": "output/030cd911-a4e2-4d1c-abdd-c58dfd8ebac2/imported_video_clip_3.mp4",
+      "pipeline_settings": {
+        "layout": "PANEL (heuristic, confidence 0.6)",
+        "transcription": "faster-whisper/Parakeet (empty transcript in metadata)",
+        "scene_detection": "TransNetV2/PySceneDetect",
+        "clip_selection": "Gemini gemini-3.1-flash-lite",
+        "reframing": "NVENC GPU pipeline",
+        "subtitles": "none",
+        "hooks": "none",
+        "dubbing": "none"
+      },
+      "missing_metadata": [
+        "source video URL/path",
+        "recipe.json",
+        "scenes.json",
+        "layout_ranges",
+        "per-scene layout decisions",
+        "panel_geometry inputs/outputs",
+        "transcript segments",
+        "hook data",
+        "subtitle file"
+      ]
+    },
+    {
+      "id": "imported_video_clip_4",
+      "source": {
+        "type": "imported",
+        "url_or_path": null,
+        "sha256": null,
+        "note": "MEASURED: metadata.json shows 'source_video': 'imported'. No source file exists locally. Original YouTube URL or local upload path unknown."
+      },
+      "clip_range": {
+        "start": 0.0,
+        "end": 60.0,
+        "duration": 30.4,
+        "note": "MEASURED: from metadata.json and evaluation JSON. Job metadata shows start=0, end=60 for all 5 clips. Actual clip duration 30.4s (from evaluation)."
+      },
+      "output_path": "output/030cd911-a4e2-4d1c-abdd-c58dfd8ebac2/imported_video_clip_4.mp4",
+      "pipeline_settings": {
+        "layout": "PANEL (heuristic, confidence 0.6)",
+        "transcription": "faster-whisper/Parakeet (empty transcript in metadata)",
+        "scene_detection": "TransNetV2/PySceneDetect",
+        "clip_selection": "Gemini gemini-3.1-flash-lite",
+        "reframing": "NVENC GPU pipeline",
+        "subtitles": "none",
+        "hooks": "none",
+        "dubbing": "none"
+      },
+      "missing_metadata": [
+        "source video URL/path",
+        "recipe.json",
+        "scenes.json",
+        "layout_ranges",
+        "per-scene layout decisions",
+        "panel_geometry inputs/outputs",
+        "transcript segments",
+        "hook data",
+        "subtitle file"
+      ]
+    },
+    {
+      "id": "imported_video_clip_5",
+      "source": {
+        "type": "imported",
+        "url_or_path": null,
+        "sha256": null,
+        "note": "MEASURED: metadata.json shows 'source_video': 'imported'. No source file exists locally. Original YouTube URL or local upload path unknown."
+      },
+      "clip_range": {
+        "start": 0.0,
+        "end": 60.0,
+        "duration": 28.2,
+        "note": "MEASURED: from metadata.json and evaluation JSON. Job metadata shows start=0, end=60 for all 5 clips. Actual clip duration 28.2s (from evaluation)."
+      },
+      "output_path": "output/030cd911-a4e2-4d1c-abdd-c58dfd8ebac2/imported_video_clip_5.mp4",
+      "pipeline_settings": {
+        "layout": "PANEL (heuristic, confidence 0.6)",
+        "transcription": "faster-whisper/Parakeet (empty transcript in metadata)",
+        "scene_detection": "TransNetV2/PySceneDetect",
+        "clip_selection": "Gemini gemini-3.1-flash-lite",
+        "reframing": "NVENC GPU pipeline",
+        "subtitles": "none",
+        "hooks": "none",
+        "dubbing": "none"
+      },
+      "missing_metadata": [
+        "source video URL/path",
+        "recipe.json",
+        "scenes.json",
+        "layout_ranges",
+        "per-scene layout decisions",
+        "panel_geometry inputs/outputs",
+        "transcript segments",
+        "hook data",
+        "subtitle file"
+      ]
+    }
+  ],
+  "notes": {
+    "source_status": "ALL MISSING: All 5 baselines were generated from an 'imported' source (local upload or YouTube download). The original source video file is not present in the repository or output directories. The job metadata only records 'source_video': 'imported'.",
+    "reproducibility": "THEORETICAL: Without the source video, exact re-run is impossible. The pipeline settings above are reconstructed from code defaults and metadata. Actual runtime env vars may have differed.",
+    "layout_detection": "MEASURED: All 5 clips show PANEL layout via heuristic (face count on output clips). Per-scene layout decisions from pipeline are NOT persisted (no recipe.json, layout_ranges).",
+    "job_id": "030cd911-a4e2-4d1c-abdd-c58dfd8ebac2 (primary), 1caef594-2d37-46e3-9282-bee0323794c9 (duplicate)"
+  }
+}
