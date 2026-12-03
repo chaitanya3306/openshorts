@@ -1,1 +1,8 @@
 id,filename,type,source_url,license,duration_s,resolution,fps,video_codec,audio_codec,audio_channels,bitrate,file_size,sha256,flags,notes
+01,01_solo_talking_head.webm,podcast (unverified),,,601.508,1280x720,23.976,av1,opus,2,691577,51998661,3bb1be5be81738c43cacb35cd068d1dcd71b6cd3b5e49a66f5b47c4f6073cba7,,
+02,02_solo_lecture.mkv,unknown (unverified),,,843.708,1280x720,24.0,h264,opus,2,1241318,130913751,710cdaddad0a5002c04ca6878c89387423ed0f0c47bd09bf90abc7a59945e699,,
+03,03_podcast_2p_sidebyside.webm,podcast (unverified),,,733.108,1280x720,23.976,av1,opus,2,435443,39903368,f43fe4f0e7ffac027db07cdcbce3ca553014906fd6f57ce78de91c71eb45e5d7,,
+04,04_interview_with_b_roll.webm,podcast (unverified),,,909.992,1280x720,23.976,av1,opus,2,453312,51563867,851a76062ef3006b54b489b87ac481f7a02731ee62e5bef57c9a7c7f8c3cb512,,
+05,05_screencast.webm,unknown (unverified),,,679.888,1280x720,29.97,av1,opus,2,246845,20978443,5cad2e612403f4cad7f964aebc0db9a9a6c636a816944b0cbe3265dac800969e,,
+06,06_webinar.webm,unknown (unverified),,,591.008,1280x720,23.976,av1,opus,2,300538,22202619,3b9f2132472e3a59644f7663a1f5953813c3b74e059b7f778ccc1353016a3f58,,
+07,07_Noisy.webm,unknown (unverified),,,547.168,1280x720,23.976,av1,opus,2,544040,37210199,debf1e9ce0b19c9a7eb8395af2c16ddef9a16f2fa6387a5115aee634a57aede9,,

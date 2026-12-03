@@ -6,14 +6,26 @@ This directory is **never copied into the repo**. The registry script reads from
 
 ---
 
+## Supported Extensions
+
+| Extension | Case-Insensitive |
+|-----------|------------------|
+| `.mp4` | ✓ |
+| `.webm` | ✓ |
+| `.mkv` | ✓ |
+| `.mov` | ✓ |
+
+---
+
 ## Filename Convention (Required)
 
 Each video file **must** start with a 2+ digit number followed by underscore:
 
 ```
 01_podcast_3p_roundtable.mp4   ✓  id="01"
-02_standup_comedy_set.mp4      ✓  id="02"
-03_gaming_highlights.mp4       ✓  id="03"
+02_standup_comedy_set.webm     ✓  id="02"
+03_gaming_highlights.mkv       ✓  id="03"
+04_talk_show.mov               ✓  id="04"
 podcast.mp4                    ✗  SKIPPED — no leading number
 1_intro.mp4                    ✗  SKIPPED — need 2+ digits
 ```
@@ -25,9 +37,9 @@ The leading number becomes the `id` column in the manifest and the `video_id` in
 ## Quick Start
 
 ```bash
-# 1. Place your benchmark .mp4 files in:
+# 1. Place your benchmark video files in:
 #    C:\openshorts_benchmark\videos\
-#    (following the filename convention above)
+#    (following the filename convention above; any supported extension)
 
 # 2. Run the registry (from repo root):
 cd C:/Users/shimp/OneDrive/Desktop/openshorts
@@ -106,7 +118,7 @@ Time format: minutes:seconds (optional .milliseconds). No hours — clips are ex
 
 ## Adding Videos
 
-1. Drop `.mp4` files into `C:\openshorts_benchmark\videos\` using the filename convention (`NN_name.mp4`)
+1. Drop video files (`.mp4`, `.webm`, `.mkv`, `.mov`) into `C:\openshorts_benchmark\videos\` using the filename convention (`NN_name.ext`)
 2. Run `python evaluation/benchmark/register.py`
 3. Open `evaluation/benchmark/manifest.csv`
 4. Fill in `type`, `source_url`, `license`, `notes` for each row

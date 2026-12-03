@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Benchmark video registry — scans BENCHMARK_DIR/videos for .mp4 files,
+Benchmark video registry — scans BENCHMARK_DIR/videos for video files,
 runs ffprobe on each, writes evaluation/benchmark/manifest.csv.
 Re-runs never overwrite manually-filled columns.
 """
@@ -17,6 +17,9 @@ BENCHMARK_DIR = Path(os.environ.get("BENCHMARK_DIR", r"C:\openshorts_benchmark")
 VIDEOS_DIR = BENCHMARK_DIR / "videos"
 MANIFEST_PATH = Path(__file__).parent / "manifest.csv"
 GROUND_TRUTH_DIR = Path(__file__).parent / "ground_truth"
+
+# Supported extensions (case-insensitive)
+VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov"}
 
 # Columns that are auto-generated (can be overwritten on re-run)
 AUTO_COLUMNS = {
@@ -155,11 +158,29 @@ def load_existing_manifest() -> Dict[str, Dict[str, str]]:
     return existing
 
 
+def find_video_files() -> List[Path]:
+    """Find all video files with supported extensions (case-insensitive)."""
+    files = []
+    for ext in VIDEO_EXTS:
+        files.extend(VIDEOS_DIR.glob(f"*{ext}"))
+        files.extend(VIDEOS_DIR.glob(f"*{ext.upper()}"))
+    # Deduplicate (case-insensitive filesystem might return both)
+    seen = set()
+    unique = []
+    for f in files:
+        key = f.name.lower()
+        if key not in seen:
+            seen.add(key)
+            unique.append(f)
+    return sorted(unique)
+
+
 def main():
     if not VIDEOS_DIR.exists():
         print(f"Benchmark videos directory not found: {VIDEOS_DIR}")
         print(f"Set BENCHMARK_DIR env var (default: C:\\openshorts_benchmark)")
-        print(f"Expected structure: {VIDEOS_DIR}/*.mp4")
+        exts_str = ", ".join(sorted(VIDEO_EXTS))
+        print(f"Expected structure: {VIDEOS_DIR}/*.{{{exts_str}}}")
         # Create empty manifest with headers
         MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(MANIFEST_PATH, "w", newline="", encoding="utf-8") as f:
@@ -169,10 +190,11 @@ def main():
         return
 
     existing = load_existing_manifest()
-    video_files = sorted(VIDEOS_DIR.glob("*.mp4"))
+    video_files = find_video_files()
 
     if not video_files:
-        print(f"No .mp4 files found in {VIDEOS_DIR}")
+        exts_str = ", ".join(sorted(VIDEO_EXTS))
+        print(f"No video files found in {VIDEOS_DIR} (searched: {exts_str})")
         MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(MANIFEST_PATH, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
