@@ -1,3 +1,4 @@
+import pytest
 from pathlib import Path
 from reframe_v2 import (
     DELIVERY_MIN_WIDTH,
@@ -177,79 +178,12 @@ class TestVerticalSource:
 class TestPersistRenderDecisions:
     """Tests for PERSIST_RENDER_DECISIONS env flag."""
 
-    def test_env_flag_reading(self, monkeypatch):
-        """Test that PERSIST_RENDER_DECISIONS env var is read correctly."""
-        import os
-
-        # Test default (off)
-        monkeypatch.delenv("PERSIST_RENDER_DECISIONS", raising=False)
-        assert os.environ.get("PERSIST_RENDER_DECISIONS", "0") == "0"
-
-        # Test enabled
-        monkeypatch.setenv("PERSIST_RENDER_DECISIONS", "1")
-        assert os.environ.get("PERSIST_RENDER_DECISIONS", "0") == "1"
-
-    def test_json_structure_valid(self, tmp_path):
-        """Test that the JSON structure we write is valid."""
-        import json
-        import os
-
-        # Simulate what render() writes
-        decisions_path = str(tmp_path / "test_render_decisions.json")
-        test_data = {
-            "source_video": "input.mp4",
-            "output_video": "output.mp4",
-            "aspect_ratio": 9/16,
-            "output_resolution": [1080, 1920],
-            "source_resolution": [1920, 1080],
-            "scenes": [
-                {
-                    "scene_index": 0,
-                    "start_time": 0.0,
-                    "end_time": 3.0,
-                    "duration": 3.0,
-                    "layout": "TRACK",
-                    "track_crop": {"crop_w": 1080, "crop_h": 1920, "initial_x": 100}
-                },
-                {
-                    "scene_index": 1,
-                    "start_time": 3.0,
-                    "end_time": 6.0,
-                    "duration": 3.0,
-                    "layout": "PANEL",
-                    "panel_geometry": [
-                        {"centre": (0.2, 0.5), "neighbour_gap": 0.3, "tightness": 0.85,
-                         "crop_w": 300, "crop_h": 533, "crop_x": 100, "crop_y": 50, "upscale_factor": 1.8}
-                    ]
-                }
-            ]
-        }
-
-        with open(decisions_path, "w") as f:
-            json.dump(test_data, f, indent=2)
-
-        # Verify it can be read back
-        with open(decisions_path, "r") as f:
-            data = json.load(f)
-
-        assert data["source_video"] == "input.mp4"
-        assert data["aspect_ratio"] == 9/16
-        assert len(data["scenes"]) == 2
-        assert data["scenes"][0]["layout"] == "TRACK"
-        assert data["scenes"][1]["layout"] == "PANEL"
-        assert "panel_geometry" in data["scenes"][1]
-        assert data["scenes"][1]["panel_geometry"][0]["upscale_factor"] == 1.8
-
     def test_panel_geometry_info_includes_upscale(self):
         """Test that panel_geometry_info returns upscale_factor."""
         from panel_layout import panel_geometry_info
 
-        # Mock the dependencies
         centres = [(0.2, 0.5), (0.5, 0.5), (0.8, 0.5)]
 
-        # This tests the panel_geometry_info function we added
-        # Since it calls panel_geometry with return_upscale=True,
-        # we verify the structure includes upscale_factor
         info = panel_geometry_info(1920, 1080, 540, 960, centres)
 
         assert len(info) == 3
@@ -264,3 +198,155 @@ class TestPersistRenderDecisions:
             assert "upscale_factor" in person
             assert isinstance(person["upscale_factor"], float)
             assert person["upscale_factor"] > 0
+
+    def test_scene_decision_records_built_for_all_strategies(self, tmp_path, monkeypatch):
+        """Integration test: render() builds scene_decision for each layout type.
+
+        This tests the real code path in reframe_v2.render() that builds
+        scene_decision dicts. We use a minimal synthetic video and monkeypatch
+        the heavy deps (scene detection, face detection, etc.) to exercise the
+        decision-building logic for TRACK, GENERAL, SPLIT, PANEL, WIDE, INSET,
+        SCREENCAST strategies.
+
+        Skipped on Windows because main.py imports yt_account which needs fcntl
+        (Unix-only). The real code path is validated on Linux in CI.
+        """
+        pytest.importorskip("fcntl")  # skip on Windows
+
+        import os
+        import json
+        import cv2
+        import numpy as np
+        from unittest.mock import patch
+
+        # Create a tiny synthetic video (60 frames, 1280x720, 30fps = 2s)
+        video_path = str(tmp_path / "test_input.mp4")
+        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        out = cv2.VideoWriter(video_path, fourcc, 30.0, (1280, 720))
+        for _ in range(60):
+            frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+            out.write(frame)
+        out.release()
+
+        # Monkeypatch the heavy external dependencies using patch.multiple
+        # to avoid Python's nested with-block limit
+        import main as m
+        import split_layout
+        import panel_layout
+        import screencast_layout
+        import camera_inset
+        import reframe_v2
+        import punch_in
+        import active_speaker
+
+        patches = {
+            'detect_scenes': patch.object(m, 'detect_scenes', return_value=(
+                [(m.FrameTimecode(0, 30), m.FrameTimecode(10, 30)),
+                 (m.FrameTimecode(10, 30), m.FrameTimecode(20, 30)),
+                 (m.FrameTimecode(20, 30), m.FrameTimecode(30, 30)),
+                 (m.FrameTimecode(30, 30), m.FrameTimecode(40, 30)),
+                 (m.FrameTimecode(40, 30), m.FrameTimecode(50, 30)),
+                 (m.FrameTimecode(50, 30), m.FrameTimecode(60, 30))],
+                30.0
+            )),
+            'get_video_resolution': patch.object(m, 'get_video_resolution', return_value=(1280, 720)),
+            'analyze_scenes_strategy': patch.object(m, 'analyze_scenes_strategy', return_value=[
+                'TRACK', 'GENERAL', 'SPLIT', 'PANEL', 'WIDE', 'INSET'
+            ]),
+            'detect_split_scenes': patch.object(split_layout, 'detect_split_scenes', return_value={
+                2: [(0.3, 0.5), (0.7, 0.5)]
+            }),
+            'detect_panel_scenes': patch.object(panel_layout, 'detect_panel_scenes', return_value={
+                3: [(0.2, 0.5), (0.5, 0.5), (0.8, 0.5)]
+            }),
+            'detect_screencast_scenes': patch.object(screencast_layout, 'detect_screencast_scenes', return_value={
+                4: ('WIDE', None)
+            }),
+            'camera_inset_detect': patch.object(camera_inset, 'detect', return_value=(0.1, 0.1, 0.3, 0.3)),
+            'camera_inset_present': patch.object(camera_inset, 'present_in_scene', return_value=True),
+            'camera_inset_detect_in_scene': patch.object(camera_inset, 'detect_in_scene', return_value=(0.1, 0.1, 0.3, 0.3)),
+            'camera_inset_filtergraph': patch.object(camera_inset, 'inset_filtergraph', return_value="test_graph"),
+            'screencast_filtergraph': patch.object(screencast_layout, 'screencast_filtergraph', return_value="test_graph"),
+            'focus_filtergraph': patch.object(screencast_layout, 'focus_filtergraph', return_value="test_graph"),
+            'focus_crop': patch.object(screencast_layout, 'focus_crop', return_value=(100, 100, 200, 200)),
+            'split_filtergraph': patch.object(split_layout, 'split_filtergraph', return_value="test_graph"),
+            'panel_filtergraph': patch.object(panel_layout, 'panel_filtergraph', return_value="test_graph"),
+            'general_filtergraph': patch.object(reframe_v2, 'general_filtergraph', return_value="test_graph"),
+            'full_width_content_height': patch.object(reframe_v2, 'full_width_content_height', return_value=100),
+            'encode_scenes': patch.object(reframe_v2, 'encode_scenes'),
+            'analyze_trajectory': patch.object(reframe_v2, '_analyze_trajectory', return_value=[100]*60),
+            'punch_in_enabled': patch.object(punch_in, 'ENABLED', False),
+            'screencast_enabled': patch.object(screencast_layout, 'ENABLED', True),
+            'panel_enabled': patch.object(panel_layout, 'ENABLED', True),
+            'split_min_coexistence': patch.object(split_layout, 'MIN_COEXISTENCE', 0.5),
+            'active_speaker_enabled': patch.object(active_speaker, 'ENABLED', False),
+            'watermark_logo': patch.object(m, 'watermark_logo_path', return_value=None),
+        }
+
+        # Start all patches
+        for p in patches.values():
+            p.start()
+
+        try:
+            # Enable the flag
+            monkeypatch.setenv("PERSIST_RENDER_DECISIONS", "1")
+
+            output_path = str(tmp_path / "output.mp4")
+
+            # Import and call render
+            from reframe_v2 import render
+            render(video_path, output_path, aspect_ratio=9/16)
+
+            # Verify JSON was created
+            decisions_path = str(tmp_path / "output_render_decisions.json")
+            assert os.path.exists(decisions_path)
+
+            with open(decisions_path, "r") as f:
+                data = json.load(f)
+
+            # Verify structure
+            assert data["source_video"] == video_path
+            assert data["output_video"] == output_path
+            assert data["aspect_ratio"] == 9/16
+            assert data["output_resolution"] == [1080, 1920]
+            assert data["source_resolution"] == [1280, 720]
+            assert len(data["scenes"]) == 6
+
+            # Verify each scene has the expected layout and required fields
+            expected_layouts = ['TRACK', 'GENERAL', 'SPLIT', 'PANEL', 'WIDE', 'INSET']
+            for i, (scene, expected) in enumerate(zip(data["scenes"], expected_layouts)):
+                assert scene["scene_index"] == i
+                assert scene["layout"] == expected
+                assert "start_time" in scene
+                assert "end_time" in scene
+                assert "duration" in scene
+
+                # Layout-specific fields
+                if expected == 'TRACK':
+                    assert "track_crop" in scene
+                    assert "crop_w" in scene["track_crop"]
+                    assert "crop_h" in scene["track_crop"]
+                    assert "initial_x" in scene["track_crop"]
+                elif expected == 'SPLIT':
+                    assert "split_centres" in scene
+                    assert "left" in scene["split_centres"]
+                    assert "right" in scene["split_centres"]
+                elif expected == 'PANEL':
+                    assert "panel_geometry" in scene
+                    assert len(scene["panel_geometry"]) == 3
+                    for person in scene["panel_geometry"]:
+                        assert "centre" in person
+                        assert "neighbour_gap" in person
+                        assert "tightness" in person
+                        assert "crop_w" in person
+                        assert "crop_h" in person
+                        assert "crop_x" in person
+                        assert "crop_y" in person
+                        assert "upscale_factor" in person
+                        assert isinstance(person["upscale_factor"], float)
+                        assert person["upscale_factor"] > 0
+                # GENERAL, WIDE, INSET have no extra fields - just the base ones
+        finally:
+            # Stop all patches
+            for p in patches.values():
+                p.stop()
