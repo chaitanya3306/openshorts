@@ -5,6 +5,14 @@ Standard-library only so both main.py and gemini_worker.py can import it and
 the logic stays unit-testable without the heavy video dependencies.
 """
 import math
+import os
+
+# Import boundary_snap lazily to avoid circular imports if needed
+try:
+    from boundary_snap import snap_clip_to_sentence_boundaries, get_boundary_params
+except ImportError:
+    snap_clip_to_sentence_boundaries = None
+    get_boundary_params = None
 
 # USD per 1M tokens (input, output incl. thinking), from ai.google.dev pricing.
 MODEL_PRICES = {
@@ -337,6 +345,14 @@ def snap_clip_to_words(start, end, words, video_duration,
     words: [{'w','s','e'}, ...] for the whole video, sorted by start.
     Returns (start, end); falls back to the input if no words are nearby or
     snapping cannot satisfy the duration bounds.
+
+    If BOUNDARY_SNAP_SECONDS > 0, additionally snaps to sentence boundaries
+    (sentence ends .?! with gap >= 0.4s, or pauses >= 0.4s) within the
+    configured window. Controlled by env vars:
+      BOUNDARY_SNAP_SECONDS (default 0 = off)
+      BOUNDARY_LEAD_PAD (default 0.10s)
+      BOUNDARY_TAIL_PAD (default 0.25s)
+      BOUNDARY_MIN_GAP (default 0.4s)
     """
     original = (round(float(start), 3), round(float(end), 3))
     if not words:
@@ -387,4 +403,22 @@ def snap_clip_to_words(start, end, words, video_duration,
 
     if new_end <= new_start or new_end - new_start < min_duration:
         return original
+
+    # Optional: sentence-boundary snapping
+    if snap_clip_to_sentence_boundaries is not None and get_boundary_params is not None:
+        params = get_boundary_params()
+        if params["boundary_snap_seconds"] > 0:
+            snapped_start, snapped_end, start_type, end_type = snap_clip_to_sentence_boundaries(
+                new_start, new_end, words, video_duration,
+                min_duration, max_duration,
+                params["boundary_snap_seconds"],
+                params["lead_pad"],
+                params["tail_pad"],
+                params["min_gap"]
+            )
+            # Log the boundary types for debugging (can be removed in production)
+            # print(f"   Boundary snap: start={start_type} ({new_start:.2f}->{snapped_start:.2f}), "
+            #       f"end={end_type} ({new_end:.2f}->{snapped_end:.2f})")
+            return (snapped_start, snapped_end)
+
     return (round(new_start, 3), round(new_end, 3))
