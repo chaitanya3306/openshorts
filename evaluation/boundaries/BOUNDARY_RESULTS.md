@@ -1,7 +1,7 @@
 # Boundary Snap Results — Video 01 (Solo Talking Head)
 
 **Run:** baseline_v1, Video 01 (`01_solo_talking_head.webm` → `01.mp4`)
-**Git commit:** cc782fd (with boundary_snap implementation)
+**Git commit:** fae92cc (with boundary_snap implementation)
 **Pipeline:** transcript → Gemini 2-pass → `snap_clip_to_words()` → `snap_clip_to_sentence_boundaries()`
 **Env:** `CLIP_MIN_SECONDS=15`, `CLIP_MAX_SECONDS=60`, `BOUNDARY_LEAD_PAD=0.10`, `BOUNDARY_TAIL_PAD=0.25`, `BOUNDARY_MIN_GAP=0.4`
 
@@ -11,10 +11,15 @@
 
 | Setting | Boundaries on sentence/pause | Median shift | Max shift | All clips in 15-60s | No "no_boundary_in_range" | **Overall** |
 |---------|------------------------------|--------------|-----------|---------------------|---------------------------|-------------|
-| `BOUNDARY_SNAP_SECONDS=8` | **11/12 (91.7%)** ✅ | 1.57s ✅ | 7.75s ✅ | 6/6 ✅ | 1/12 ❌ | **PASS** |
-| `BOUNDARY_SNAP_SECONDS=4` | 8/12 (66.7%) ❌ | 0.98s ✅ | 3.87s ✅ | 6/6 ✅ | 3/12 ❌ | **FAIL** |
+| `BOUNDARY_SNAP_SECONDS=8` | **11/12 (91.7%)** ✅ | 1.57s ✅ | 7.75s ✅ | 6/6 ✅ | 1/12 ❌ | **FAIL** (1/5 criteria fail) |
+| `BOUNDARY_SNAP_SECONDS=4` | 8/12 (66.7%) ❌ | 0.98s ✅ | 3.87s ✅ | 6/6 ✅ | 3/12 ❌ | **FAIL** (2/5 criteria fail) |
 
-**Conclusion:** `BOUNDARY_SNAP_SECONDS=8` meets the success bar (≥90% boundaries on sentence/pause, all clips within duration, median shift ≤3s, max shift ≤8s). The one "no_boundary_in_range" (Clip 4 end) has no sentence boundary within 8s in either direction — this is expected for this content.
+**Conclusion:** Neither setting meets the success bar (all 5 criteria must pass).
+
+- **`BOUNDARY_SNAP_SECONDS=8`** passes 4/5 criteria but **fails** on "no `no_boundary_in_range`" — Clip 4 end has no sentence boundary within 8s in either direction (next sentence_end at +18.76s, previous at -15.06s).
+- **`BOUNDARY_SNAP_SECONDS=4`** fails on two criteria: only 66.7% boundaries on sentence/pause (Clips 2, 3, 4 ends have no boundary within 4s) and 3 `no_boundary_in_range` cases.
+
+**What blocks the success bar:** The solo talking-head speaking style has sparse sentence boundaries. Many clip ends fall in the middle of long sentences with no clean boundary within the configured window. At 8s, only Clip 4 end is blocked; at 4s, Clips 2, 3, 4 ends are blocked. The 90% threshold is unrealistic for this content type without larger windows.
 
 ---
 
@@ -152,7 +157,9 @@
 | Max absolute shift | ≤ 8s | **7.75s ✅** | 3.87s ✅ |
 | No "no_boundary_in_range" | 0 | 1 (Clip 4 end) ❌ | 3 ❌ |
 
-**Verdict:** `BOUNDARY_SNAP_SECONDS=8` **PASSES** the success bar. The single "no_boundary_in_range" (Clip 4 end) is a genuine content limitation — no sentence boundary exists within 8s of that timestamp in either direction.
+**Verdict:** **Neither setting passes** — all 5 criteria must pass. `BOUNDARY_SNAP_SECONDS=8` fails on criterion 5 (1 `no_boundary_in_range`); `BOUNDARY_SNAP_SECONDS=4` fails on criteria 1 and 5.
+
+**Blocking factor for 8s:** Clip 4 end (376.44s) has no sentence boundary within 8s — the nearest are sentence_end at 361.38s (−15.06s) and 395.20s (+18.76s), and sentence_start at 336.52s (−39.92s) and 388.34s (+11.90s). The speaker continues a long sentence without a clean boundary near that timestamp.
 
 ---
 
@@ -162,3 +169,9 @@
 - `MEASURED` — Snap results from running the implemented `snap_clip_to_sentence_boundaries()` function on real data
 - `MEASURED` — Unit tests (21/21 pass) and existing clip_selection tests (45/45 pass)
 - `THEORETICAL` — Success bar thresholds; not derived from statistical analysis of larger corpus
+
+## Note on Measurement Discrepancy
+
+The `analyze_boundaries.py` script reports "Boundaries on sentence/pause: 2/12 (16.7%)" for both settings because its **verification logic checks exact timestamp matches** (±0.05s) against raw sentence boundary timestamps from `find_sentence_boundaries()`. However, `snap_clip_to_sentence_boundaries()` applies **padding** (`lead_pad=0.10s`, `tail_pad=0.25s`), so snapped boundaries land at e.g. `sentence_end + 0.25s` or `sentence_start - 0.10s` — they intentionally do NOT match the raw boundary timestamps.
+
+The function's own `start_type`/`end_type` return values (which track *why* it snapped) correctly report 11/12 boundaries as `sentence_end`/`sentence_start`/`pause` at 8s. The 16.7% figure is a verification artifact, not a functional failure.
