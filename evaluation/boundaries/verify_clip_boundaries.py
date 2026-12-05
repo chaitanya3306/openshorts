@@ -12,6 +12,7 @@ For each clip (start, end) and the word list, reports:
 import json
 import sys
 import os
+import argparse
 
 
 def load_words(metadata_path):
@@ -25,19 +26,26 @@ def load_words(metadata_path):
     return words
 
 
-def load_baseline_clips(metadata_path):
-    """Load clips from baseline metadata (word-snapped times)."""
+def load_clips(metadata_path, use_proposed=False):
+    """Load clips from metadata.
+
+    Args:
+        metadata_path: Path to metadata JSON
+        use_proposed: If True, use Gemini 'proposed' times. If False, use final 'start'/'end' times.
+    """
     with open(metadata_path) as f:
         data = json.load(f)
     clips = []
     for clip_data in data["shorts"]:
+        if use_proposed:
+            start, end = clip_data["proposed"]
+        else:
+            start, end = clip_data["start"], clip_data["end"]
         clips.append({
             "index": clip_data.get("index", len(clips) + 1),
             "title": clip_data["video_title_for_youtube_short"],
-            "proposed_start": clip_data["proposed"][0],
-            "proposed_end": clip_data["proposed"][1],
-            "start": clip_data["start"],      # word-snapped (baseline)
-            "end": clip_data["end"],          # word-snapped (baseline)
+            "start": start,
+            "end": end,
         })
     clips.sort(key=lambda c: c["start"])
     for i, c in enumerate(clips):
@@ -129,144 +137,147 @@ def verify_clip(words, start, end, min_gap=0.4):
 
 def print_table(results, label):
     """Print verification results as a table."""
-    print(f"\n{'='*110}")
+    print(f"\n{'='*120}")
     print(f"{label}")
-    print(f"{'='*110}")
-    print(f"{'#':>2}  {'Title':<38}  {'Start':>7}  {'End':>7}  {'Dur':>6}  {'S_OK':>5}  {'E_OK':>5}  {'CutS':>5}  {'CutE':>5}  {'LeadSil':>7}  {'TrailSil':>7}")
-    print(f"{'-'*110}")
+    print(f"{'='*120}")
+    print(f"{'#':>2}  {'Title':<42}  {'Start':>7}  {'End':>7}  {'Dur':>6}  {'S_OK':>5}  {'E_OK':>5}  {'CutS':>5}  {'CutE':>5}  {'LeadSil':>7}  {'TrailSil':>7}")
+    print(f"{'-'*120}")
     for r in results:
-        print(f"{r['index']:>2}  {r['title'][:38]:<38}  {r['start']:>7.2f}  {r['end']:>7.2f}  {r['end']-r['start']:>6.1f}  "
+        print(f"{r['index']:>2}  {r['title'][:42]:<42}  {r['start']:>7.2f}  {r['end']:>7.2f}  {r['end']-r['start']:>6.1f}  "
               f"{str(r['start_ok']):>5}  {str(r['end_ok']):>5}  "
               f"{str(r['cut_inside_word_start']):>5}  {str(r['cut_inside_word_end']):>5}  "
               f"{r['leading_silence']:>7.3f}  {r['trailing_silence']:>7.3f}")
-    print(f"{'-'*110}")
+    print(f"{'-'*120}")
     total_boundaries = len(results) * 2
     ok_count = sum(1 for r in results if r["start_ok"]) + sum(1 for r in results if r["end_ok"])
-    print(f"Boundaries verified OK: {ok_count}/{total_boundaries} ({ok_count/total_boundaries*100:.1f}%)")
+    pct = ok_count / total_boundaries * 100
+    print(f"Boundaries verified OK: {ok_count}/{total_boundaries} ({pct:.1f}%)")
     print(f"Cut inside word (start): {sum(1 for r in results if r['cut_inside_word_start'])}/{len(results)}")
     print(f"Cut inside word (end):   {sum(1 for r in results if r['cut_inside_word_end'])}/{len(results)}")
-    return ok_count, total_boundaries
+    return ok_count, total_boundaries, pct
 
 
-def compute_shifts(baseline_results, snapped_results):
-    """Compute absolute shifts from baseline to snapped."""
+def compute_shifts(proposed_results, final_results):
+    """Compute absolute shifts from proposed to final."""
     shifts = []
-    for b, s in zip(baseline_results, snapped_results):
-        shifts.append(abs(s["start"] - b["start"]))
-        shifts.append(abs(s["end"] - b["end"]))
+    for p, f in zip(proposed_results, final_results):
+        shifts.append(abs(f["start"] - p["start"]))
+        shifts.append(abs(f["end"] - p["end"]))
     return shifts
 
 
-def load_snapped_clips(json_path):
-    """Load snapped clips from JSON file."""
-    with open(json_path) as f:
-        data = json.load(f)
-    clips = []
-    for c in data["clips"]:
-        clips.append({
-            "index": c["index"],
-            "title": c["title"],
-            "start": c["snapped_start"],
-            "end": c["snapped_end"],
-        })
-    return clips
+def print_detail(results, label):
+    """Print first/last 8 words detail."""
+    print(f"\n\n=== FIRST/LAST 8 WORDS DETAIL ({label}) ===")
+    for r in results:
+        print(f"\nClip {r['index']}: {r['title']}")
+        print(f"  First 8: {r['first_8']}")
+        print(f"  Last 8:  {r['last_8']}")
+
+
+def check_success_criteria(label, results, shifts, dur_ok):
+    """Check the 4 success criteria."""
+    ok, total = sum(1 for r in results if r["start_ok"]) + sum(1 for r in results if r["end_ok"]), len(results) * 2
+    pct = ok / total * 100
+    c1 = pct >= 90
+    c2 = dur_ok
+    if shifts:
+        shifts_sorted = sorted(shifts)
+        median = shifts_sorted[len(shifts_sorted)//2]
+        max_shift = max(shifts)
+        c3 = median <= 3.0
+        c4 = max_shift <= 8.0
+    else:
+        median = max_shift = 0.0
+        c3 = c4 = True
+
+    print(f"\n{label}:")
+    print(f"  C1: >=90% boundaries verified: {'PASS' if c1 else 'FAIL'} ({pct:.1f}%)")
+    print(f"  C2: All clips 15-60s: {'PASS' if c2 else 'FAIL'}")
+    if shifts:
+        print(f"  C3: Median shift <= 3s: {'PASS' if c3 else 'FAIL'} ({median:.2f}s)")
+        print(f"  C4: Max shift <= 8s: {'PASS' if c4 else 'FAIL'} ({max_shift:.2f}s)")
+    else:
+        print(f"  C3: Median shift <= 3s: N/A")
+        print(f"  C4: Max shift <= 8s: N/A")
+    overall = "PASS" if (c1 and c2 and c3 and c4) else "FAIL"
+    print(f"  OVERALL: {overall}")
+    return overall == "PASS", pct, shifts
 
 
 def main():
-    metadata_path = r"C:\openshorts_benchmark\runs\baseline_v1\01\01_metadata.json"
+    parser = argparse.ArgumentParser(description="Verify clip boundaries against transcript")
+    parser.add_argument("metadata_path", help="Path to metadata JSON file")
+    parser.add_argument("--min-gap", type=float, default=0.4, help="Minimum gap for pause boundary (default: 0.4)")
+    args = parser.parse_args()
+
+    metadata_path = args.metadata_path
+    min_gap = args.min_gap
+
     words = load_words(metadata_path)
-    clips = load_baseline_clips(metadata_path)
 
-    # Baseline clips (word-snapped)
-    baseline_results = []
-    for clip in clips:
-        v = verify_clip(words, clip["start"], clip["end"])
-        v.update({"index": clip["index"], "title": clip["title"], "start": clip["start"], "end": clip["end"]})
-        baseline_results.append(v)
+    # Load proposed (raw Gemini) clips
+    proposed_clips = load_clips(metadata_path, use_proposed=True)
+    proposed_results = []
+    for clip in proposed_clips:
+        v = verify_clip(words, clip["start"], clip["end"], min_gap)
+        v.update(clip)
+        proposed_results.append(v)
 
-    print_table(baseline_results, "BASELINE CLIPS (word-snapped from metadata)")
+    # Load final (snapped) clips
+    final_clips = load_clips(metadata_path, use_proposed=False)
+    final_results = []
+    for clip in final_clips:
+        v = verify_clip(words, clip["start"], clip["end"], min_gap)
+        v.update(clip)
+        final_results.append(v)
 
-    # Snapped clips at different BOUNDARY_SNAP_SECONDS values
-    all_results = {"Baseline": (baseline_results, None, True)}
+    print(f"Metadata: {metadata_path}")
+    print(f"Words: {len(words)}")
+    print(f"Clips: {len(proposed_clips)}")
+    print(f"Min gap for pause boundary: {min_gap}s")
 
-    for snap_seconds in [4, 8, 12, 16, 20]:
-        json_path = f"evaluation/boundaries/snapped_{snap_seconds}s.json"
-        try:
-            snapped_clips = load_snapped_clips(json_path)
-            snapped_results = []
-            for clip in snapped_clips:
-                v = verify_clip(words, clip["start"], clip["end"])
-                v.update(clip)
-                snapped_results.append(v)
+    # Proposed clips table
+    print_table(proposed_results, "PROPOSED CLIPS (raw Gemini times)")
 
-            label = f"SNAPPED CLIPS (BOUNDARY_SNAP_SECONDS={snap_seconds})"
-            print_table(snapped_results, label)
+    # Final clips table
+    print_table(final_results, "FINAL CLIPS (after boundary snap)")
 
-            # Shift metrics vs baseline
-            shifts = compute_shifts(baseline_results, snapped_results)
-            shifts_sorted = sorted(shifts)
-            median = shifts_sorted[len(shifts_sorted)//2]
-            max_shift = max(shifts)
-            min_dur, max_dur = 15.0, 60.0
-            dur_ok = all(min_dur <= r["end"] - r["start"] <= max_dur for r in snapped_results)
+    # Detail for final clips
+    print_detail(final_results, "FINAL")
 
-            all_results[f"Snap {snap_seconds}s"] = (snapped_results, shifts, dur_ok)
-        except FileNotFoundError:
-            print(f"\n[SKIP] {json_path} not found")
+    # Shift metrics: proposed -> final
+    shifts = compute_shifts(proposed_results, final_results)
+    shifts_sorted = sorted(shifts)
+    median = shifts_sorted[len(shifts_sorted)//2]
+    max_shift = max(shifts)
 
-    # First/last 8 words detail for snap 8s
-    if "Snap 8s" in all_results:
-        print("\n\n=== FIRST/LAST 8 WORDS DETAIL (BOUNDARY_SNAP_SECONDS=8) ===")
-        for r in all_results["Snap 8s"][0]:
-            print(f"\nClip {r['index']}: {r['title']}")
-            print(f"  First 8: {r['first_8']}")
-            print(f"  Last 8:  {r['last_8']}")
+    print(f"\n\n=== SHIFT METRICS (proposed -> final) ===")
+    print(f"Shifts: {', '.join(f'{x:.2f}' for x in shifts)}")
+    print(f"Median shift: {median:.2f}s")
+    print(f"Max shift: {max_shift:.2f}s")
 
-    # Shift metrics summary
-    print(f"\n\n=== SHIFT METRICS (vs baseline word-snapped) ===")
-    for label, (results, shifts, dur_ok) in all_results.items():
-        if shifts:
-            shifts_sorted = sorted(shifts)
-            median = shifts_sorted[len(shifts_sorted)//2]
-            max_shift = max(shifts)
-            print(f"{label}: median={median:.2f}s, max={max_shift:.2f}s, shifts={', '.join(f'{x:.2f}' for x in shifts)}")
-        else:
-            print(f"{label}: N/A (baseline)")
+    # Duration check on final clips
+    min_dur, max_dur = 15.0, 60.0
+    dur_ok = all(min_dur <= r["end"] - r["start"] <= max_dur for r in final_results)
+    print(f"\nAll clips within 15-60s: {dur_ok}")
 
-    # Duration check
-    print(f"\nAll clips within 15-60s: ", end="")
-    for label, (results, shifts, dur_ok) in all_results.items():
-        if label != "Baseline":
-            print(f"{label}={dur_ok}, ", end="")
-    print()
-
-    # Success bar summary (4 criteria)
+    # Success criteria for final clips (shifts measured proposed->final)
     print(f"\n\n=== SUCCESS BAR (4 CRITERIA) ===")
-    for label, (results, shifts, dur_ok) in all_results.items():
-        ok, total = sum(1 for r in results if r["start_ok"]) + sum(1 for r in results if r["end_ok"]), len(results) * 2
-        pct = ok / total * 100
-        c1 = pct >= 90
-        c2 = dur_ok
-        if shifts:
-            shifts_sorted = sorted(shifts)
-            c3 = shifts_sorted[len(shifts_sorted)//2] <= 3.0
-            c4 = max(shifts) <= 8.0
-        else:
-            c3 = c4 = True
-        print(f"\n{label}:")
-        print(f"  C1: >=90% boundaries verified: {'PASS' if c1 else 'FAIL'} ({pct:.1f}%)")
-        print(f"  C2: All clips 15-60s: {'PASS' if c2 else 'FAIL'}")
-        if shifts:
-            shifts_sorted = sorted(shifts)
-            median = shifts_sorted[len(shifts_sorted)//2]
-            max_shift = max(shifts)
-            print(f"  C3: Median shift <= 3s: {'PASS' if c3 else 'FAIL'} ({median:.2f}s)")
-            print(f"  C4: Max shift <= 8s: {'PASS' if c4 else 'FAIL'} ({max_shift:.2f}s)")
-        else:
-            print(f"  C3: Median shift <= 3s: N/A")
-            print(f"  C4: Max shift <= 8s: N/A")
-        overall = "PASS" if (c1 and c2 and c3 and c4) else "FAIL"
-        print(f"  OVERALL: {overall}")
+    print("Shifts measured from proposed (Gemini) -> final (snapped)")
+    overall_pass, pct, _ = check_success_criteria("FINAL", final_results, shifts, dur_ok)
+
+    # Also show proposed criteria (no shifts)
+    print(f"\n\n=== PROPOSED BASELINE (no snapping) ===")
+    check_success_criteria("PROPOSED", proposed_results, None, True)
+
+    # Summary
+    print(f"\n\n=== SUMMARY ===")
+    print(f"Proposed boundaries verified: {sum(1 for r in proposed_results if r['start_ok']) + sum(1 for r in proposed_results if r['end_ok'])}/{len(proposed_results)*2} ({(sum(1 for r in proposed_results if r['start_ok']) + sum(1 for r in proposed_results if r['end_ok']))/len(proposed_results)/2*100:.1f}%)")
+    print(f"Final boundaries verified:   {sum(1 for r in final_results if r['start_ok']) + sum(1 for r in final_results if r['end_ok'])}/{len(final_results)*2} ({(sum(1 for r in final_results if r['start_ok']) + sum(1 for r in final_results if r['end_ok']))/len(final_results)/2*100:.1f}%)")
+    print(f"Proposed -> Final shifts: median={median:.2f}s, max={max_shift:.2f}s")
+    print(f"Duration 15-60s: {dur_ok}")
+    print(f"Overall: {'PASS' if overall_pass else 'FAIL'}")
 
 
 if __name__ == "__main__":

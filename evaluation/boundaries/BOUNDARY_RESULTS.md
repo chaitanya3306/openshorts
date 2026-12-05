@@ -163,6 +163,85 @@ This guarantees **zero cuts inside word intervals** (verified: 0/12 in all setti
 
 ---
 
+## Real Pipeline Run — `runs/snap8` (MEASURED)
+
+**Run:** snap8, Video 01 (`01.mp4`)
+**Metadata:** `E:\openshorts_benchmark\runs\snap8\01\01_metadata.json`
+**Pipeline:** transcript → Gemini 2-pass (proposed) → `snap_clip_to_words()` → `snap_clip_to_sentence_boundaries()` (final)
+**Env:** `CLIP_MIN_SECONDS=15`, `CLIP_MAX_SECONDS=60`, `BOUNDARY_LEAD_PAD=0.10`, `BOUNDARY_TAIL_PAD=0.25`, `BOUNDARY_MIN_GAP=0.4`, `BOUNDARY_SNAP_SECONDS=8`
+
+### Per-Clip Verification — PROPOSED (raw Gemini times)
+
+| Clip | Title | Start | End | Dur | S_OK | E_OK | CutS | CutE | LeadSil | TrailSil |
+|------|-------|-------|-----|-----|-----|------|------|------|---------|----------|
+| 1 | Stop Using Pomodoro Timers | 78.40 | 133.50 | 55.1 | ❌ | ✅ | ❌ | ❌ | 0.000 | 0.200 |
+| 2 | How to Start Studying Instantly | 192.64 | 242.10 | 49.5 | ❌ | ❌ | ❌ | ✅ | 0.000 | 0.000 |
+| 3 | The 1-Hour Study Rule | 265.40 | 310.20 | 44.8 | ❌ | ❌ | ❌ | ❌ | 0.000 | 0.400 |
+| 4 | How to Actually Kill Phone Distractions | 328.60 | 379.80 | 51.2 | ❌ | ❌ | ❌ | ✅ | 0.000 | 0.000 |
+| 5 | Gamify Your Study Sessions | 387.80 | 435.40 | 47.6 | ✅ | ❌ | ❌ | ✅ | 1.080 | 0.000 |
+| 6 | How to Maximize Your Capacity | 447.30 | 500.20 | 52.9 | ❌ | ✅ | ❌ | ❌ | 0.000 | 0.340 |
+
+**Summary:** 3/12 boundaries verified (25.0%) — **FAILS C1**
+**Cut inside word (end):** 3/6 — Gemini proposed ends land inside words
+
+### Per-Clip Verification — FINAL (after boundary snap)
+
+| Clip | Title | Start | End | Dur | S_OK | E_OK | CutS | CutE | LeadSil | TrailSil |
+|------|-------|-------|-----|-----|-----|------|------|------|---------|----------|
+| 1 | Stop Using Pomodoro Timers | 74.94 | 133.44 | 58.5 | ✅ | ✅ | ❌ | ❌ | 0.100 | 0.200 |
+| 2 | How to Start Studying Instantly | 194.54 | 242.04 | 47.5 | ✅ | ❌ | ❌ | ❌ | 0.200 | 0.000 |
+| 3 | The 1-Hour Study Rule | 262.88 | 312.89 | 50.0 | ✅ | ✅ | ❌ | ❌ | 0.360 | 0.320 |
+| 4 | How to Actually Kill Phone Distractions | 329.89 | 387.51 | 57.6 | ✅ | ✅ | ❌ | ❌ | 0.280 | 1.080 |
+| 5 | Gamify Your Study Sessions | 388.24 | 432.28 | 44.0 | ✅ | ✅ | ❌ | ❌ | 1.080 | 0.380 |
+| 6 | How to Maximize Your Capacity | 451.00 | 500.35 | 49.4 | ✅ | ✅ | ❌ | ❌ | 0.080 | 0.340 |
+
+**Summary:** 11/12 boundaries verified (91.7%) — **PASSES C1 (≥90%)**
+**Cut inside word:** 0/6 start, 0/6 end — **Zero cuts land inside word intervals**
+
+### First/Last 8 Words Detail (FINAL)
+
+| Clip | First 8 Words | Last 8 Words |
+|------|---------------|--------------|
+| 1 | And the more breaks that I take or | video games, making YouTube videos or basically anything. |
+| 2 | If you're struggling to get into the study | a couple of snacks and I've organized everything |
+| 3 | Every time I leave my room and I | I just give myself reasons to continue studying. |
+| 4 | Section number three is for the love of | your phone You're gonna do it less often |
+| 5 | Wow, I've been talking a lot this video | to doing four hour blocks is very simple. |
+| 6 | And that way when I sit down for | can reach that level of capacity and productivity. |
+
+### Shift Metrics (PROPOSED → FINAL)
+
+| Shift (s) | 3.46 | 0.06 | 1.90 | 0.06 | 2.52 | 2.69 | 1.29 | 7.71 | 0.44 | 3.12 | 3.70 | 0.15 |
+|-----------|------|------|------|------|------|------|------|------|------|------|------|------|
+
+**Median shift:** 2.52s  
+**Max shift:** 7.71s
+
+### Success Bar (4 Criteria) — REAL PIPELINE RUN
+
+| Criterion | Threshold | Result | Value |
+|-----------|-----------|--------|-------|
+| C1: ≥90% boundaries verified | ≥90% | **PASS** | 91.7% (11/12) |
+| C2: All clips 15–60s | 15–60s | **PASS** | All 6 clips in range |
+| C3: Median shift ≤3s | ≤3s | **PASS** | 2.52s |
+| C4: Max shift ≤8s | ≤8s | **PASS** | 7.71s |
+
+**OVERALL: PASS** ✅
+
+### Comparison: Proposed vs Final
+
+| Metric | Proposed (Gemini) | Final (Snapped) | Improvement |
+|--------|-------------------|-----------------|-------------|
+| Boundaries verified | 25.0% (3/12) | 91.7% (11/12) | +66.7 pp |
+| Cut inside word (end) | 3/6 | 0/6 | Fixed |
+| Cut inside word (start) | 0/6 | 0/6 | — |
+| Median shift (prop→final) | — | 2.52s | — |
+| Max shift (prop→final) | — | 7.71s | — |
+
+The boundary snap successfully moves clips from raw Gemini proposals (which land inside words and miss sentence boundaries) to verified sentence/pause boundaries, while keeping shifts within budget.
+
+---
+
 ## Evidence Tags
 
 - `MEASURED` — All word timestamps, clip boundaries, verification results from actual baseline run (`01_metadata.json`)
@@ -170,4 +249,5 @@ This guarantees **zero cuts inside word intervals** (verified: 0/12 in all setti
 - `MEASURED` — ffmpeg silencedetect on source video window
 - `MEASURED` — Unit tests (21/21 pass) and clip_selection tests (45/45 pass)
 - `MEASURED` — Bug demonstration tests (7/7 pass): `test_no_cut_inside_word_property`, `test_duration_bounds_property`, `test_continuous_speech_no_cut_inside_word`
+- `MEASURED` — Real pipeline run `runs/snap8` verification (11/12 boundaries, median shift 2.52s, max 7.71s)
 - `THEORETICAL` — Success bar thresholds (90%, 3s, 8s); not derived from statistical corpus analysis
