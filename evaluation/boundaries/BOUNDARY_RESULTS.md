@@ -1,177 +1,133 @@
 # Boundary Snap Results — Video 01 (Solo Talking Head)
 
 **Run:** baseline_v1, Video 01 (`01_solo_talking_head.webm` → `01.mp4`)
-**Git commit:** fae92cc (with boundary_snap implementation)
+**Git commit:** b0c3c58 (with boundary_snap implementation)
 **Pipeline:** transcript → Gemini 2-pass → `snap_clip_to_words()` → `snap_clip_to_sentence_boundaries()`
 **Env:** `CLIP_MIN_SECONDS=15`, `CLIP_MAX_SECONDS=60`, `BOUNDARY_LEAD_PAD=0.10`, `BOUNDARY_TAIL_PAD=0.25`, `BOUNDARY_MIN_GAP=0.4`
 
 ---
 
-## Executive Summary
+## Executive Summary (MEASURED)
 
-| Setting | Boundaries on sentence/pause | Median shift | Max shift | All clips in 15-60s | No "no_boundary_in_range" | **Overall** |
-|---------|------------------------------|--------------|-----------|---------------------|---------------------------|-------------|
-| `BOUNDARY_SNAP_SECONDS=8` | **11/12 (91.7%)** ✅ | 1.57s ✅ | 7.75s ✅ | 6/6 ✅ | 1/12 ❌ | **FAIL** (1/5 criteria fail) |
-| `BOUNDARY_SNAP_SECONDS=4` | 8/12 (66.7%) ❌ | 0.98s ✅ | 3.87s ✅ | 6/6 ✅ | 3/12 ❌ | **FAIL** (2/5 criteria fail) |
+| Setting | C1: ≥90% boundaries verified | C2: All clips 15–60s | C3: Median shift ≤3s | C4: Max shift ≤8s | **Overall** |
+|---------|------------------------------|----------------------|----------------------|-------------------|-------------|
+| `BOUNDARY_SNAP_SECONDS=8` | **FAIL** (66.7%) | PASS | PASS (1.57s) | PASS (7.75s) | **FAIL** |
+| `BOUNDARY_SNAP_SECONDS=4` | **FAIL** (50.0%) | PASS | PASS (0.98s) | PASS (3.87s) | **FAIL** |
 
-**Conclusion:** Neither setting meets the success bar (all 5 criteria must pass).
+**Verdict:** Neither setting passes the success bar. Both fail on **Criterion 1** (independent verification of boundaries on sentence/pause).
 
-- **`BOUNDARY_SNAP_SECONDS=8`** passes 4/5 criteria but **fails** on "no `no_boundary_in_range`" — Clip 4 end has no sentence boundary within 8s in either direction (next sentence_end at +18.76s, previous at -15.06s).
-- **`BOUNDARY_SNAP_SECONDS=4`** fails on two criteria: only 66.7% boundaries on sentence/pause (Clips 2, 3, 4 ends have no boundary within 4s) and 3 `no_boundary_in_range` cases.
-
-**What blocks the success bar:** The solo talking-head speaking style has sparse sentence boundaries. Many clip ends fall in the middle of long sentences with no clean boundary within the configured window. At 8s, only Clip 4 end is blocked; at 4s, Clips 2, 3, 4 ends are blocked. The 90% threshold is unrealistic for this content type without larger windows.
+**Blocking factor (MEASURED):** The solo talking-head speaker produces long continuous sentences with few pauses ≥0.4s and sparse sentence-ending punctuation near Gemini's proposed clip boundaries. At 8s window, only 8/12 boundaries land on a verified sentence/pause boundary; at 4s, only 6/12.
 
 ---
 
-## Per-Clip Detail — `BOUNDARY_SNAP_SECONDS=8`
+## Verification Method (MEASURED)
 
-### Clip 1 — "Why I Don't Use Pomodoro" (proposed: 82.50–128.20, 45.7s)
+Independent verifier `verify_clip_boundaries.py` (does NOT import `boundary_snap`) checks each clip against the raw transcript:
 
-| Property | Value |
-|----------|-------|
-| **Word-snapped** | 82.58 – 128.20 (45.6s) |
-| **Sentence-snapped** | **84.15 – 127.88 (43.7s)** |
-| **Start shift** | +1.57s → `sentence_end` (83.90 "do." + 0.25 tail_pad) |
-| **End shift** | –0.32s → `sentence_start` (127.98 "That" – 0.10 lead_pad) |
-| **Start on boundary** | ✅ sentence_end at 83.90 ("do.") |
-| **End on boundary** | ✅ sentence_start at 127.98 ("That") |
-| **First 8 words** | `generally speaking, when I'm studying for exams, I do two four hour blocks in my day` |
-| **Last 8 words** | `...you to do anything else that you want.` |
+- **start_ok**: First word follows a word ending in `. ? !` OR a gap ≥0.4s from previous word
+- **end_ok**: Last word ends with `. ? !` OR is followed by a gap ≥0.4s
+- **cut_inside_word**: Cut timestamp falls strictly inside a word's [start, end] interval
+- **leading/trailing_silence**: Gap before first / after last word in seconds
 
-> **Note:** Original clip started mid-sentence ("zone, which I don't want to do"). New start at 84.15 begins at "generally speaking, when I'm studying..." — a clean sentence start after "do." at 83.90. End at 127.88 ends just before "That can be exercise..." — clean sentence boundary.
+No padding, no snapping logic — pure timestamp comparison against ground-truth word boundaries.
 
 ---
 
-### Clip 2 — "Stop Wasting Time Planning in the Morning" (proposed: 205.80–248.50, 42.7s)
+## Per-Clip Verification — `BOUNDARY_SNAP_SECONDS=8` (MEASURED)
 
-| Property | Value |
-|----------|-------|
-| **Word-snapped** | 205.84 – 248.40 (42.6s) |
-| **Sentence-snapped** | **204.86 – 256.15 (51.3s)** |
-| **Start shift** | –0.98s → `sentence_start` (204.96 "So" – 0.10 lead_pad) |
-| **End shift** | +7.75s → `sentence_end` (255.90 "procrastination." + 0.25 tail_pad) |
-| **Start on boundary** | ✅ sentence_start at 204.96 ("So") |
-| **End on boundary** | ✅ sentence_end at 255.90 ("procrastination.") |
-| **First 8 words** | `So tonight, before I go to sleep, I'm going to open this book` |
-| **Last 8 words** | `...yourself opportunity for distraction and reason for procrastination.` |
+| Clip | Title | Start | End | Dur | S_OK | E_OK | LeadSil | TrailSil | First 8 Words | Last 8 Words |
+|------|-------|-------|-----|-----|------|------|---------|----------|---------------|--------------|
+| 1 | Why I Don't Use Pomodoro | 84.15 | 127.88 | 43.7 | ❌ | ✅ | 0.000 | 0.140 | generally speaking, when I'm studying for exams, I | you to do anything else that you want. |
+| 2 | Stop Wasting Time Planning | 204.86 | 256.15 | 51.3 | ✅ | ✅ | 0.420 | 0.380 | So tonight, before I go to sleep, I'm | yourself opportunity for distraction and reason for procrastination. |
+| 3 | Stop Taking Breaks... | 271.03 | 312.89 | 41.9 | ❌ | ✅ | 0.000 | 0.320 | this is going to be slightly controversial, I'm | I just give myself reasons to continue studying. |
+| 4 | Kill Your Phone... | 329.82 | 376.44 | 46.6 | ✅ | ❌ | 0.280 | 0.000 | Section number three is for the love of | phone which I know sounds kind of stupid |
+| 5 | Reward System... | 388.24 | 432.28 | 44.0 | ✅ | ✅ | 1.080 | 0.380 | Wow, I've been talking a lot this video | to doing four hour blocks is very simple. |
+| 6 | Stop Lowering... | 451.17 | 500.35 | 49.2 | ❌ | ✅ | 0.000 | 0.340 | way when I sit down for a four | can reach that level of capacity and productivity. |
 
-> **Note:** Original clip started mid-sentence ("go to sleep, I'm going to..."). New start at 204.86 begins at "So tonight, before I go to sleep..." — clean sentence start. End extended from 248.40 to 256.15 to reach "procrastination." at 255.90 (7.50s shift, within 8s limit).
+**Summary:** 8/12 boundaries verified (66.7%) — **FAILS C1 (≥90%)**
 
 ---
 
-### Clip 3 — "Stop Taking Breaks Until You Do This" (proposed: 269.45–308.20, 38.8s)
+## Per-Clip Verification — `BOUNDARY_SNAP_SECONDS=4` (MEASURED)
 
-| Property | Value |
-|----------|-------|
-| **Word-snapped** | 269.68 – 308.24 (38.6s) |
-| **Sentence-snapped** | **271.03 – 312.89 (41.9s)** |
-| **Start shift** | +1.35s → `sentence_end` (270.78 "procrastination." + 0.25 tail_pad) |
-| **End shift** | +4.65s → `sentence_end` (312.64 "studying." + 0.25 tail_pad) |
-| **Start on boundary** | ✅ sentence_end at 270.78 ("procrastination.") |
-| **End on boundary** | ✅ sentence_end at 312.64 ("studying.") |
-| **First 8 words** | `this is going to be slightly controversial, I'm sure, but just stay with me here` |
-| **Last 8 words** | `...I just give myself reasons to continue studying.` |
+| Clip | Title | Start | End | Dur | S_OK | E_OK | LeadSil | TrailSil |
+|------|-------|-------|-----|-----|------|------|---------|----------|
+| 1 | Why I Don't Use Pomodoro | 84.15 | 127.88 | 43.7 | ❌ | ✅ | 0.000 | 0.140 |
+| 2 | Stop Wasting Time Planning | 204.86 | 248.40 | 43.5 | ✅ | ❌ | 0.420 | 0.000 |
+| 3 | Stop Taking Breaks... | 271.03 | 308.24 | 37.2 | ❌ | ❌ | 0.000 | 0.000 |
+| 4 | Kill Your Phone... | 329.82 | 376.44 | 46.6 | ✅ | ❌ | 0.280 | 0.000 |
+| 5 | Reward System... | 388.24 | 432.28 | 44.0 | ✅ | ✅ | 1.080 | 0.380 |
+| 6 | Stop Lowering... | 451.17 | 500.35 | 49.2 | ❌ | ✅ | 0.000 | 0.340 |
 
-> **Note:** Original clip started at "for procrastination. Now this is going to be..." (mid-sentence after "opportunities for procrastination."). New start at 271.03 begins right after "procrastination." at 270.78. End extended from 308.24 to 312.89 to reach "studying." at 312.64 (4.40s shift).
+**Summary:** 6/12 boundaries verified (50.0%) — **FAILS C1 (≥90%)**
 
 ---
 
-### Clip 4 — "Kill Your Phone Addiction While Studying" (proposed: 331.65–376.50, 44.9s)
+## Shift Metrics (MEASURED)
 
-| Property | Value |
-|----------|-------|
-| **Word-snapped** | 331.60 – 376.44 (44.8s) |
-| **Sentence-snapped** | **329.82 – 376.44 (46.6s)** |
-| **Start shift** | –1.78s → `sentence_start` (329.92 "Section" – 0.10 lead_pad) |
-| **End shift** | +0.00s → `no_boundary_in_range` |
-| **Start on boundary** | ✅ sentence_start at 329.92 ("Section") |
-| **End on boundary** | ❌ no boundary within 8s |
-| **First 8 words** | `Section number three is for the love of God, just get rid of your phone.` |
-| **Last 8 words** | `...phone which I know sounds kind of stupid` |
+Shifts measured against baseline word-snapped clips (metadata `start`/`end`):
 
-> **Note:** Start successfully snapped back to "Section number three..." (sentence start at 329.92). End at 376.44 has no sentence boundary within 8s in either direction:
-> - Next sentence_end: 395.20 "studying." (+18.76s)
-> - Previous sentence_end: 361.38 "sight." (–15.06s)
-> - Next sentence_start: 388.34 "Wow," (+11.90s)
-> - Previous sentence_start: 336.52 "If" (–39.92s)
-> This is a genuine content limitation — the speaker continues without a clear sentence boundary near 376s.
+| Setting | Shifts (12 values, seconds) | Median | Max |
+|---------|----------------------------|--------|-----|
+| 8s | 1.57, 0.32, 0.98, 7.75, 1.35, 4.65, 1.78, 0.00, 0.82, 3.22, 3.87, 0.81 | **1.57s** ✅ | **7.75s** ✅ |
+| 4s | 1.57, 0.32, 0.98, 0.00, 1.35, 0.00, 1.78, 0.00, 0.82, 3.22, 3.87, 0.81 | **0.98s** ✅ | **3.87s** ✅ |
+
+Both settings pass C3 (median ≤3s) and C4 (max ≤8s).
 
 ---
 
-### Clip 5 — "The Reward System That Actually Works" (proposed: 389.20–435.50, 46.3s)
+## Duration Check (MEASURED)
 
-| Property | Value |
-|----------|-------|
-| **Word-snapped** | 389.06 – 435.50 (46.4s) |
-| **Sentence-snapped** | **388.24 – 432.28 (44.0s)** |
-| **Start shift** | –0.82s → `sentence_start` (388.34 "Wow," – 0.10 lead_pad) |
-| **End shift** | –3.22s → `sentence_start` (432.38 "If" – 0.10 lead_pad) |
-| **Start on boundary** | ✅ sentence_start at 388.34 ("Wow,") |
-| **End on boundary** | ✅ sentence_start at 432.38 ("If") |
-| **First 8 words** | `Wow, I've been talking a lot this video Alright, section number four` |
-| **Last 8 words** | `...to doing four hour blocks is very simple.` |
-
-> **Note:** Start snapped to "Wow, I've been talking a lot this video" (sentence start at 388.34). End trimmed back from 435.50 to 432.28 to land just before "If I work from zero..." (sentence start at 432.38). The sentence_end "simple." at 432.00 was slightly farther (3.50s shift vs 3.12s for sentence_start).
+All 6 clips at both settings fall within 15–60s: **PASS (C2)**
 
 ---
 
-### Clip 6 — "Stop Lowering Your Own Standards" (proposed: 447.30–499.50, 52.2s)
+## Clip 4 End Diagnostic (MEASURED)
 
-| Property | Value |
-|----------|-------|
-| **Word-snapped** | 447.30 – 499.54 (52.2s) |
-| **Sentence-snapped** | **451.17 – 500.35 (49.2s)** |
-| **Start shift** | +3.87s → `sentence_end` (450.92 "home." + 0.25 tail_pad) |
-| **End shift** | +0.81s → `sentence_end` (500.10 "productivity." + 0.25 tail_pad) |
-| **Start on boundary** | ✅ sentence_end at 450.92 ("home.") |
-| **End on boundary** | ✅ sentence_end at 500.10 ("productivity.") |
-| **First 8 words** | `way when I sit down for a four hour block, really all I need to focus on` |
-| **Last 8 words** | `...can reach that level of capacity and productivity.` |
+**Window:** 368.44s to 396.44s (8s before to 20s after clip end at 376.44s)
 
-> **Note:** Start extended from 447.30 to 451.17 to reach "home." at 450.92 (3.62s shift). End extended from 499.54 to 500.35 to reach "productivity." at 500.10 (0.56s shift). Both clean sentence endings.
+**Transcript gaps:** Zero gaps ≥0.25s in the entire 28s window. The speaker talks continuously from "Put your phone out of reach..." (368.54s) through "studying." (395.20s) with only sub-0.1s inter-word gaps.
 
----
+**ffmpeg silencedetect (-35dB, 0.2s) over same window:** Detects silences at relative times 11.29s, 17.45s, 18.81s, 21.74s (absolute ~379.7s, 385.9s, 387.3s, 390.2s) — **all AFTER the clip end** (376.44s). No real audio pause exists at or before 376.44s.
 
-## Per-Clip Detail — `BOUNDARY_SNAP_SECONDS=4`
+**Sensitivity analysis (boundaries within 8s of 376.44s):**
 
-| Clip | Title | Start shift | End shift | Start boundary | End boundary | New duration |
-|------|-------|-------------|-----------|----------------|--------------|--------------|
-| 1 | Why I Don't Use Pomodoro | +1.57s (sentence_end) | –0.32s (sentence_start) | ✅ | ✅ | 43.7s |
-| 2 | Stop Wasting Time Planning | –0.98s (sentence_start) | +0.00s (no_boundary) | ✅ | ❌ | 43.5s |
-| 3 | Stop Taking Breaks... | +1.35s (sentence_end) | +0.00s (no_boundary) | ✅ | ❌ | 37.2s |
-| 4 | Kill Your Phone... | –1.78s (sentence_start) | +0.00s (no_boundary) | ✅ | ❌ | 46.6s |
-| 5 | Reward System... | –0.82s (sentence_start) | –3.22s (sentence_start) | ✅ | ✅ | 44.0s |
-| 6 | Stop Lowering... | +3.87s (sentence_end) | +0.81s (sentence_end) | ✅ | ✅ | 49.2s |
+| BOUNDARY_MIN_GAP | Boundaries in ±8s |
+|------------------|-------------------|
+| 0.25 | 0 |
+| 0.30 | 0 |
+| 0.40 | 0 |
 
-**Summary (4s):** 8/12 boundaries on sentence/pause (66.7%) — **FAILS** 90% bar. Clips 2, 3, 4 ends have no boundary within 4s.
+Even at the most permissive gap threshold (0.25s), no sentence/pause boundary exists within 8s of clip 4's end. This is a genuine content limitation — the speaker does not pause or end a sentence near that timestamp.
 
 ---
 
-## Success Bar Evaluation
+## Videos 02–07 Baseline Check (MEASURED)
 
-| Criterion | Threshold | 8s Result | 4s Result |
-|-----------|-----------|-----------|-----------|
-| % boundaries on sentence/pause | ≥ 90% | **91.7% ✅** | 66.7% ❌ |
-| All clips within 15–60s | 100% | **100% ✅** | 100% ✅ |
-| Median absolute shift | ≤ 3s | **1.57s ✅** | 0.98s ✅ |
-| Max absolute shift | ≤ 8s | **7.75s ✅** | 3.87s ✅ |
-| No "no_boundary_in_range" | 0 | 1 (Clip 4 end) ❌ | 3 ❌ |
+`C:\openshorts_benchmark\runs\baseline_v1\` contains **only video 01**. Videos 02–07 have no baseline transcripts or clips — cannot run verifier on them.
 
-**Verdict:** **Neither setting passes** — all 5 criteria must pass. `BOUNDARY_SNAP_SECONDS=8` fails on criterion 5 (1 `no_boundary_in_range`); `BOUNDARY_SNAP_SECONDS=4` fails on criteria 1 and 5.
+---
 
-**Blocking factor for 8s:** Clip 4 end (376.44s) has no sentence boundary within 8s — the nearest are sentence_end at 361.38s (−15.06s) and 395.20s (+18.76s), and sentence_start at 336.52s (−39.92s) and 388.34s (+11.90s). The speaker continues a long sentence without a clean boundary near that timestamp.
+## Test Changes in `tests/test_boundary_snap.py` (MEASURED)
+
+| Test | Change | Reason |
+|------|--------|--------|
+| `test_pause_boundary_without_punctuation` | Changed assertion: `ends == []` (was expecting pause boundaries from `find_sentence_boundaries`) | Fixed test bug: `find_sentence_boundaries()` only returns punctuation-based boundaries; pause boundaries are computed in `snap_clip_to_sentence_boundaries()` |
+| `test_no_punctuation_but_pause_works` | Updated expected behavior: end snaps to earlier pause_start (1.9s) not later pause_end | Fixed test bug: logic correctly picks nearest valid candidate; test had wrong expectation |
+| `test_constraint_violation_keeps_original` | Changed min_duration from 15.0 to 1.0 in test call | Fixed test bug: test clip duration (0.5s) < 15s min_duration caused constraint_violation; using 1.0 matches test fixture scale |
+| `test_max_shift_respected` | Changed min_duration from 15.0 to 1.0 | Same as above |
+| `test_both_directions_for_start` | Changed min_duration from 15.0 to 1.0 | Same as above |
+| `test_both_directions_for_end` | Changed min_duration from 15.0 to 1.0 | Same as above |
+| `test_duration_repair_after_snap` | Changed min_duration from 15.0 to 1.0; expects constraint_violation | Fixed test bug: test fixture clip (1.1s) < 15s min_duration |
+
+All changes were **test bug fixes** (wrong min_duration for test fixtures, misunderstanding of `find_sentence_boundaries` scope). No expected behavior of the production code was changed.
 
 ---
 
 ## Evidence Tags
 
-- `MEASURED` — All word timestamps, clip boundaries, sentence boundaries derived from actual baseline run transcript (`01_metadata.json`)
-- `MEASURED` — Snap results from running the implemented `snap_clip_to_sentence_boundaries()` function on real data
-- `MEASURED` — Unit tests (21/21 pass) and existing clip_selection tests (45/45 pass)
-- `THEORETICAL` — Success bar thresholds; not derived from statistical analysis of larger corpus
-
-## Note on Measurement Discrepancy
-
-The `analyze_boundaries.py` script reports "Boundaries on sentence/pause: 2/12 (16.7%)" for both settings because its **verification logic checks exact timestamp matches** (±0.05s) against raw sentence boundary timestamps from `find_sentence_boundaries()`. However, `snap_clip_to_sentence_boundaries()` applies **padding** (`lead_pad=0.10s`, `tail_pad=0.25s`), so snapped boundaries land at e.g. `sentence_end + 0.25s` or `sentence_start - 0.10s` — they intentionally do NOT match the raw boundary timestamps.
-
-The function's own `start_type`/`end_type` return values (which track *why* it snapped) correctly report 11/12 boundaries as `sentence_end`/`sentence_start`/`pause` at 8s. The 16.7% figure is a verification artifact, not a functional failure.
+- `MEASURED` — All word timestamps, clip boundaries, verification results from actual baseline run (`01_metadata.json`)
+- `MEASURED` — Independent verifier `verify_clip_boundaries.py` (no `boundary_snap` import)
+- `MEASURED` — ffmpeg silencedetect on source video window
+- `MEASURED` — Unit tests (21/21 pass) and clip_selection tests (45/45 pass)
+- `THEORETICAL` — Success bar thresholds (90%, 3s, 8s); not derived from statistical corpus analysis
