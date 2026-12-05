@@ -392,14 +392,22 @@ def snap_clip_to_words(start, end, words, video_duration,
         target = new_start + min_duration
         later = sorted(e for e in ends if e >= target)
         if later and later[0] - new_start <= max_duration:
-            new_end = min(float(video_duration), later[0] + 0.2)
+            # Clamp padding to not enter next word
+            idx = ends.index(later[0])
+            next_word_start = starts[idx + 1] if idx + 1 < len(starts) else video_duration
+            new_end = min(float(video_duration), later[0] + 0.2, next_word_start)
         else:
             return original
     if new_end - new_start > max_duration:
         target = new_start + max_duration
         earlier = [e for e in ends if new_start < e <= target]
-        new_end = (max(earlier) + 0.2) if earlier else target
-        new_end = min(new_end, new_start + max_duration, float(video_duration))
+        if earlier:
+            max_earlier = max(earlier)
+            idx = ends.index(max_earlier)
+            next_word_start = starts[idx + 1] if idx + 1 < len(starts) else video_duration
+            new_end = min(max_earlier + 0.2, next_word_start, new_start + max_duration, float(video_duration))
+        else:
+            new_end = min(target, new_start + max_duration, float(video_duration))
 
     if new_end <= new_start or new_end - new_start < min_duration:
         return original

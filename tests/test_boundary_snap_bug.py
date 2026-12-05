@@ -260,6 +260,89 @@ def test_continuous_speech_no_cut_inside_word():
     return True, f"Continuous speech: start cut {snapped_start:.3f} not inside word"
 
 
+def test_duration_repair_max_dur_not_inside_word():
+    """
+    Regression test for Video 07 Clip 5 bug:
+    Duration repair for max_duration must not push end cut inside next word.
+
+    Scenario: clip after word-snap has duration > max_duration.
+    Repair sets target = start + max_duration, finds previous word end,
+    adds 0.2s padding. If next word starts immediately (gap=0),
+    the 0.2s padding pushes cut INSIDE the next word.
+
+    The fix: clamp to min(previous_word_end + padding, next_word_start).
+    """
+    # Words with continuous speech, then a sentence end, then continuous
+    words = [
+        _word("The", 0.0, 0.3),
+        _word("quick", 0.3, 0.6),
+        _word("brown", 0.6, 0.9),
+        _word("fox.", 0.9, 1.2),     # sentence end, no gap after
+        _word("Jumps", 1.2, 1.5),    # starts immediately at 1.2
+        _word("over", 1.5, 1.8),
+        _word("the", 1.8, 2.1),
+        _word("lazy", 2.1, 2.4),
+        _word("dog.", 2.4, 2.7),
+    ]
+    video_duration = 10.0
+    min_dur, max_dur = 1.0, 60.0
+
+    # To trigger the bug: need max_duration such that target falls right at "fox." end (1.2).
+    # start=0.15, max_duration=1.0 -> target=1.15.
+    # earlier ends <= 1.15: "brown" at 0.9 (since "fox." at 1.2 > 1.15).
+    # max_earlier = 0.9.
+    # new_end = 0.9 + 0.2 = 1.1. Next word "fox." starts at 0.9... wait.
+
+    # Better: start=0.0, max_duration=1.15 -> target=1.15.
+    # Earlier ends <= 1.15: "brown" at 0.9 (since "fox." at 1.2 > 1.15).
+    # max_earlier = 0.9.
+    # new_end = 0.9 + 0.2 = 1.1. Next word "fox." starts at 0.9? No, "fox." starts at 0.9, ends at 1.2.
+    # "Jumps" starts at 1.2. 1.1 < 1.2, OK.
+
+    # To get max_earlier = "fox." at 1.2, need target >= 1.2.
+    # start=0.0, max_duration=1.25 -> target=1.25.
+    # Earlier ends <= 1.25: "fox." at 1.2.
+    # max_earlier = 1.2.
+    # new_end = 1.2 + 0.2 = 1.4.
+    # Next word "Jumps" starts at 1.2. 1.4 > 1.2 -> INSIDE "Jumps"!
+
+    # But we want min_duration=1.0, max_duration slightly less so repair triggers.
+    # Let's use start=0.1, end=1.3 (proposed). Word-snap end to 1.2 ("fox.").
+    # Duration = 1.2 - 0.1 = 1.1.
+    # If max_duration=1.0, repair triggers.
+    # target = 0.1 + 1.0 = 1.1.
+    # Earlier ends <= 1.1: "brown" at 0.9.
+    # max_earlier = 0.9. new_end = 1.1. OK.
+
+    # Need target to be >= 1.2 so "fox." is included.
+    # start=0.0, max_duration=1.2 -> target=1.2.
+    # Earlier ends <= 1.2: "fox." at 1.2.
+    # max_earlier = 1.2. new_end = 1.4 -> INSIDE "Jumps".
+
+    # But we also need min_duration <= duration <= max_duration after repair.
+    # With start=0.0, max_duration=1.2, min_duration=1.0.
+    # After repair: end=1.2 (clamped to next_word_start=1.2), duration=1.2.
+    # This is within [1.0, 1.2]. OK.
+
+    start, end = 0.0, 1.3  # proposed
+    snapped_start, snapped_end = snap_clip_to_words(
+        start, end, words, video_duration, min_dur, max_duration=1.2,
+        search_window=1.5, max_lead=0.35, max_tail=0.45
+    )
+
+    # Check if end cut is inside a word
+    for w in words:
+        if w["s"] < snapped_end < w["e"]:
+            return False, f"Duration repair bug: end cut {snapped_end:.3f} inside '{w['w']}' [{w['s']:.1f}, {w['e']:.1f}] (start={snapped_start:.3f})"
+
+    # Verify duration is within bounds
+    dur = snapped_end - snapped_start
+    if dur + 1e-9 < min_dur or dur - 1e-9 > max_dur:
+        return False, f"Duration {dur:.3f} outside [{min_dur}, {max_dur}]"
+
+    return True, f"Duration repair: end cut {snapped_end:.3f} not inside word, duration={dur:.3f}"
+
+
 def run_all_tests():
     tests = [
         ("test_no_cut_inside_word_property", test_no_cut_inside_word_property),
@@ -269,6 +352,7 @@ def run_all_tests():
         ("test_end_snap_to_sentence_start_not_inside_prev_word", test_end_snap_to_sentence_start_not_inside_prev_word),
         ("test_pause_boundary_not_inside_word", test_pause_boundary_not_inside_word),
         ("test_continuous_speech_no_cut_inside_word", test_continuous_speech_no_cut_inside_word),
+        ("test_duration_repair_max_dur_not_inside_word", test_duration_repair_max_dur_not_inside_word),
     ]
 
     print("Running bug demonstration tests...")
