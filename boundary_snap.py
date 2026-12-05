@@ -81,6 +81,93 @@ def find_sentence_boundaries(words: List[Dict], min_gap: float = 0.4) -> Tuple[L
     return sentence_ends, sentence_starts
 
 
+def _collect_boundary_edges(words: List[Dict], min_gap: float) -> List[Tuple[float, float, str, str]]:
+    """
+    Collect all boundary edges as (edge_time, other_edge_time, boundary_type, edge_kind) tuples.
+
+    A boundary exists between two consecutive words (w_prev, w_next) where either:
+    - w_prev ends with . ? ! (sentence end), OR
+    - gap >= min_gap (pause boundary)
+
+    This creates TWO edges per boundary:
+    - (w_prev.e, w_next.s, "sentence_end"/"pause_end", "prev_end") - the end of previous word
+    - (w_next.s, w_prev.e, "sentence_start"/"pause_start", "next_start") - the start of next word
+
+    Also handles first word (sentence start at 0) and last word (sentence end at end).
+    """
+    edges = []
+    for i in range(len(words) - 1):
+        w_prev = words[i]
+        w_next = words[i + 1]
+        prev_text = w_prev.get("w", "").strip()
+        next_text = w_next.get("w", "").strip()
+        gap = float(w_next.get("s", 0)) - float(w_prev.get("e", 0))
+
+        is_sentence_end = prev_text.endswith('.') or prev_text.endswith('?') or prev_text.endswith('!')
+        is_sentence_start = next_text and next_text[0].isupper()
+        is_pause = gap >= min_gap
+
+        # A boundary exists if there's a sentence end OR a pause
+        if is_sentence_end or is_pause:
+            prev_end = float(w_prev.get("e", 0))
+            next_start = float(w_next.get("s", 0))
+
+            if is_sentence_end:
+                # For sentence boundaries: prev_end is "sentence_end", next_start is "sentence_start"
+                edges.append((prev_end, next_start, "sentence_end", "prev_end"))
+                edges.append((next_start, prev_end, "sentence_start", "next_start"))
+            else:  # is_pause
+                # For pause boundaries: prev_end is "pause_end", next_start is "pause_start"
+                edges.append((prev_end, next_start, "pause_end", "prev_end"))
+                edges.append((next_start, prev_end, "pause_start", "next_start"))
+
+    # First word: sentence start at time 0
+    if words:
+        first_start = float(words[0].get("s", 0))
+        if first_start == 0:
+            edges.append((0.0, 0.0, "sentence_start", "next_start"))
+
+    # Last word: sentence end at its end
+    if words:
+        last_word = words[-1]
+        last_text = last_word.get("w", "").strip()
+        last_end = float(last_word.get("e", 0))
+        if last_text.endswith('.') or last_text.endswith('?') or last_text.endswith('!'):
+            edges.append((last_end, last_end, "sentence_end", "prev_end"))
+
+    return edges
+
+
+def _candidate_from_edge(edge_time: float, other_edge_time: float, btype: str,
+                          lead_pad: float, tail_pad: float, video_duration: float,
+                          is_start_boundary: bool) -> float:
+    """
+    Compute candidate cut from a boundary edge.
+
+    The formula depends on boundary TYPE (suffix _end or _start), not edge kind:
+    - For _end types (sentence_end, pause_end): candidate = edge_time + tail_pad, clamped to other_edge_time
+    - For _start types (sentence_start, pause_start): candidate = edge_time - lead_pad, clamped to other_edge_time
+
+    For START boundary, we also clamp to video_duration.
+    For END boundary, we also clamp to 0.0.
+    """
+    if btype.endswith("_end"):
+        # sentence_end or pause_end: cut after the boundary (gap_start + tail_pad)
+        candidate = edge_time + tail_pad
+        candidate = min(candidate, other_edge_time)  # don't go into next word
+    else:  # _start types: sentence_start, pause_start
+        # cut before the boundary (gap_end - lead_pad)
+        candidate = edge_time - lead_pad
+        candidate = max(candidate, other_edge_time)  # don't go before prev word
+
+    if is_start_boundary:
+        candidate = min(candidate, video_duration)
+    else:
+        candidate = max(candidate, 0.0)
+
+    return candidate
+
+
 def snap_clip_to_sentence_boundaries(
     start: float,
     end: float,
@@ -94,7 +181,7 @@ def snap_clip_to_sentence_boundaries(
     min_gap: float = 0.4
 ) -> Tuple[float, float, str, str]:
     """
-    Snap clip boundaries to the nearest sentence boundaries within a time window.
+    Snap clip boundaries to the nearest sentence/pause boundaries within a time window.
 
     Args:
         start: word-snapped clip start time
@@ -106,13 +193,13 @@ def snap_clip_to_sentence_boundaries(
         boundary_snap_seconds: max shift allowed per side (BOUNDARY_SNAP_SECONDS)
         lead_pad: padding before first word of sentence (default 0.10s)
         tail_pad: padding after last word of sentence (default 0.25s)
-        min_gap: minimum gap to consider a sentence boundary (default 0.4s)
+        min_gap: minimum gap to consider a pause boundary (default 0.4s)
 
     Returns:
         (new_start, new_end, start_boundary_type, end_boundary_type)
         where boundary_type is one of:
-        - "sentence_end" / "sentence_start" / "pause" (for the start boundary)
-        - "sentence_end" / "sentence_start" / "pause" (for the end boundary)
+        - "sentence_end" / "pause" (for the start boundary)
+        - "sentence_end" / "pause" (for the end boundary)
         - "no_boundary_in_range" if no valid candidate found within window
         - "constraint_violation" if candidate would violate min/max duration
 
@@ -120,111 +207,54 @@ def snap_clip_to_sentence_boundaries(
     - For START: earlier (extend back) and later (trim forward)
     - For END: later (extend forward) and earlier (trim back)
     Picks the candidate with smallest absolute shift that satisfies duration constraints.
+
+    Boundaries are treated as gaps between consecutive words. A cut in a gap is:
+    - START: max(gap_start, gap_end - lead_pad)  -- never after gap_end (next word start)
+    - END:   min(gap_end, gap_start + tail_pad) -- never inside next word
     """
     # Default: no boundary snapping, return original
     if boundary_snap_seconds <= 0 or not words:
         return start, end, "off", "off"
 
-    # Find all sentence boundaries
-    sentence_ends, sentence_starts = find_sentence_boundaries(words, min_gap)
-
-    # Also find pause boundaries (gaps >= min_gap between consecutive words)
-    pause_starts = []  # start of word after a pause
-    pause_ends = []    # end of word before a pause
-    for i in range(len(words) - 1):
-        w1 = words[i]
-        w2 = words[i + 1]
-        gap = float(w2.get("s", 0)) - float(w1.get("e", 0))
-        if gap >= min_gap:
-            pause_ends.append(float(w1.get("e", 0)))
-            pause_starts.append(float(w2.get("s", 0)))
+    # Collect all boundary edges (two per gap: prev_end and next_start)
+    edges = _collect_boundary_edges(words, min_gap)
 
     # --- START boundary candidates ---
     start_candidates = []
 
-    # Helper: add start candidate with correct padding based on boundary type
-    def add_start_candidate(t: float, btype: str, is_earlier: bool):
-        """Add a start candidate. is_earlier=True means t <= start (extend back)."""
-        shift = start - t if is_earlier else t - start
-        if shift <= boundary_snap_seconds:
-            if btype in ("sentence_start", "pause_start"):
-                # Pad before the boundary
-                candidate = max(0.0, t - lead_pad)
-            else:  # sentence_end or pause_end
-                # Pad after the boundary
-                candidate = min(float(video_duration), t + tail_pad)
+    for edge_time, other_edge_time, btype, edge_kind in edges:
+        # Candidate cut in this gap for START boundary
+        candidate = _candidate_from_edge(edge_time, other_edge_time, btype,
+                                          lead_pad, tail_pad, video_duration,
+                                          is_start_boundary=True)
+
+        # Check if this candidate is within the snap window
+        # Shift is computed from the BOUNDARY TIMESTAMP (edge_time), not the candidate
+        # This matches the original behavior where BOUNDARY_SNAP_SECONDS limits
+        # how far the boundary timestamp can be from the clip boundary
+        if edge_time <= start:
+            shift = start - edge_time
+        else:
+            shift = edge_time - start
+        if abs(shift) <= boundary_snap_seconds:
             start_candidates.append((candidate, shift, btype))
-
-    # Earlier candidates (extend back): sentence_starts, pause_starts, sentence_ends, pause_ends
-    for t in sentence_starts:
-        if t <= start:
-            add_start_candidate(t, "sentence_start", True)
-    for t in pause_starts:
-        if t <= start:
-            add_start_candidate(t, "pause_start", True)
-    for t in sentence_ends:
-        if t <= start:
-            add_start_candidate(t, "sentence_end", True)
-    for t in pause_ends:
-        if t <= start:
-            add_start_candidate(t, "pause_end", True)
-
-    # Later candidates (trim forward): sentence_starts, pause_starts, sentence_ends, pause_ends
-    for t in sentence_starts:
-        if t > start:
-            add_start_candidate(t, "sentence_start", False)
-    for t in pause_starts:
-        if t > start:
-            add_start_candidate(t, "pause_start", False)
-    for t in sentence_ends:
-        if t > start:
-            add_start_candidate(t, "sentence_end", False)
-    for t in pause_ends:
-        if t > start:
-            add_start_candidate(t, "pause_end", False)
 
     # --- END boundary candidates ---
     end_candidates = []
 
-    def add_end_candidate(t: float, btype: str, is_later: bool):
-        """Add an end candidate. is_later=True means t >= end (extend forward)."""
-        shift = t - end if is_later else end - t
-        if shift <= boundary_snap_seconds:
-            if btype in ("sentence_end", "pause_end"):
-                # Pad after the boundary
-                candidate = min(float(video_duration), t + tail_pad)
-            else:  # sentence_start or pause_start
-                # Pad before the boundary
-                candidate = max(0.0, t - lead_pad)
+    for edge_time, other_edge_time, btype, edge_kind in edges:
+        # Candidate cut in this gap for END boundary
+        candidate = _candidate_from_edge(edge_time, other_edge_time, btype,
+                                          lead_pad, tail_pad, video_duration,
+                                          is_start_boundary=False)
+
+        # Shift computed from boundary timestamp (edge_time)
+        if edge_time >= end:
+            shift = edge_time - end
+        else:
+            shift = end - edge_time
+        if abs(shift) <= boundary_snap_seconds:
             end_candidates.append((candidate, shift, btype))
-
-    # Later candidates (extend forward): sentence_ends, pause_ends, sentence_starts, pause_starts
-    for t in sentence_ends:
-        if t >= end:
-            add_end_candidate(t, "sentence_end", True)
-    for t in pause_ends:
-        if t >= end:
-            add_end_candidate(t, "pause_end", True)
-    for t in sentence_starts:
-        if t >= end:
-            add_end_candidate(t, "sentence_start", True)
-    for t in pause_starts:
-        if t >= end:
-            add_end_candidate(t, "pause_start", True)
-
-    # Earlier candidates (trim back): sentence_ends, pause_ends, sentence_starts, pause_starts
-    for t in sentence_ends:
-        if t < end:
-            add_end_candidate(t, "sentence_end", False)
-    for t in pause_ends:
-        if t < end:
-            add_end_candidate(t, "pause_end", False)
-    for t in sentence_starts:
-        if t < end:
-            add_end_candidate(t, "sentence_start", False)
-    for t in pause_starts:
-        if t < end:
-            add_end_candidate(t, "pause_start", False)
 
     # Pick best start candidate (smallest absolute shift that satisfies constraints)
     best_start = start
@@ -232,7 +262,6 @@ def snap_clip_to_sentence_boundaries(
 
     for cand_start, shift, btype in sorted(start_candidates, key=lambda x: abs(x[1])):
         # Check duration constraint with current end
-        # Use small epsilon for floating-point safety
         eps = 1e-9
         if cand_start < end and end - cand_start + eps >= min_duration and end - cand_start - eps <= max_duration:
             best_start = cand_start

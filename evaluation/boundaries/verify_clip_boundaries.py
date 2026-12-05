@@ -157,6 +157,21 @@ def compute_shifts(baseline_results, snapped_results):
     return shifts
 
 
+def load_snapped_clips(json_path):
+    """Load snapped clips from JSON file."""
+    with open(json_path) as f:
+        data = json.load(f)
+    clips = []
+    for c in data["clips"]:
+        clips.append({
+            "index": c["index"],
+            "title": c["title"],
+            "start": c["snapped_start"],
+            "end": c["snapped_end"],
+        })
+    return clips
+
+
 def main():
     metadata_path = r"C:\openshorts_benchmark\runs\baseline_v1\01\01_metadata.json"
     words = load_words(metadata_path)
@@ -171,89 +186,85 @@ def main():
 
     print_table(baseline_results, "BASELINE CLIPS (word-snapped from metadata)")
 
-    # Snapped clips at BOUNDARY_SNAP_SECONDS=8
-    snapped_8 = [
-        {"index": 1, "title": "Why I Don't Use Pomodoro", "start": 84.15, "end": 127.88},
-        {"index": 2, "title": "Stop Wasting Time Planning in the Morning", "start": 204.86, "end": 256.15},
-        {"index": 3, "title": "Stop Taking Breaks Until You Do This", "start": 271.03, "end": 312.89},
-        {"index": 4, "title": "Kill Your Phone Addiction While Studying", "start": 329.82, "end": 376.44},
-        {"index": 5, "title": "The Reward System That Actually Works", "start": 388.24, "end": 432.28},
-        {"index": 6, "title": "Stop Lowering Your Own Standards", "start": 451.17, "end": 500.35},
-    ]
-    snapped_8_results = []
-    for clip in snapped_8:
-        v = verify_clip(words, clip["start"], clip["end"])
-        v.update(clip)
-        snapped_8_results.append(v)
+    # Snapped clips at different BOUNDARY_SNAP_SECONDS values
+    all_results = {"Baseline": (baseline_results, None, True)}
 
-    print_table(snapped_8_results, "SNAPPED CLIPS (BOUNDARY_SNAP_SECONDS=8)")
+    for snap_seconds in [4, 8, 12, 16, 20]:
+        json_path = f"evaluation/boundaries/snapped_{snap_seconds}s.json"
+        try:
+            snapped_clips = load_snapped_clips(json_path)
+            snapped_results = []
+            for clip in snapped_clips:
+                v = verify_clip(words, clip["start"], clip["end"])
+                v.update(clip)
+                snapped_results.append(v)
 
-    # Snapped clips at BOUNDARY_SNAP_SECONDS=4
-    snapped_4 = [
-        {"index": 1, "title": "Why I Don't Use Pomodoro", "start": 84.15, "end": 127.88},
-        {"index": 2, "title": "Stop Wasting Time Planning in the Morning", "start": 204.86, "end": 248.40},
-        {"index": 3, "title": "Stop Taking Breaks Until You Do This", "start": 271.03, "end": 308.24},
-        {"index": 4, "title": "Kill Your Phone Addiction While Studying", "start": 329.82, "end": 376.44},
-        {"index": 5, "title": "The Reward System That Actually Works", "start": 388.24, "end": 432.28},
-        {"index": 6, "title": "Stop Lowering Your Own Standards", "start": 451.17, "end": 500.35},
-    ]
-    snapped_4_results = []
-    for clip in snapped_4:
-        v = verify_clip(words, clip["start"], clip["end"])
-        v.update(clip)
-        snapped_4_results.append(v)
+            label = f"SNAPPED CLIPS (BOUNDARY_SNAP_SECONDS={snap_seconds})"
+            print_table(snapped_results, label)
 
-    print_table(snapped_4_results, "SNAPPED CLIPS (BOUNDARY_SNAP_SECONDS=4)")
+            # Shift metrics vs baseline
+            shifts = compute_shifts(baseline_results, snapped_results)
+            shifts_sorted = sorted(shifts)
+            median = shifts_sorted[len(shifts_sorted)//2]
+            max_shift = max(shifts)
+            min_dur, max_dur = 15.0, 60.0
+            dur_ok = all(min_dur <= r["end"] - r["start"] <= max_dur for r in snapped_results)
 
-    # First/last 8 words detail for snapped_8
-    print("\n\n=== FIRST/LAST 8 WORDS DETAIL (BOUNDARY_SNAP_SECONDS=8) ===")
-    for r in snapped_8_results:
-        print(f"\nClip {r['index']}: {r['title']}")
-        print(f"  First 8: {r['first_8']}")
-        print(f"  Last 8:  {r['last_8']}")
+            all_results[f"Snap {snap_seconds}s"] = (snapped_results, shifts, dur_ok)
+        except FileNotFoundError:
+            print(f"\n[SKIP] {json_path} not found")
 
-    # Shift metrics
-    shifts_8 = compute_shifts(baseline_results, snapped_8_results)
-    shifts_4 = compute_shifts(baseline_results, snapped_4_results)
+    # First/last 8 words detail for snap 8s
+    if "Snap 8s" in all_results:
+        print("\n\n=== FIRST/LAST 8 WORDS DETAIL (BOUNDARY_SNAP_SECONDS=8) ===")
+        for r in all_results["Snap 8s"][0]:
+            print(f"\nClip {r['index']}: {r['title']}")
+            print(f"  First 8: {r['first_8']}")
+            print(f"  Last 8:  {r['last_8']}")
 
-    shifts_8_sorted = sorted(shifts_8)
-    shifts_4_sorted = sorted(shifts_4)
-    median_8 = shifts_8_sorted[len(shifts_8_sorted)//2]
-    median_4 = shifts_4_sorted[len(shifts_4_sorted)//2]
-    max_8 = max(shifts_8)
-    max_4 = max(shifts_4)
-
+    # Shift metrics summary
     print(f"\n\n=== SHIFT METRICS (vs baseline word-snapped) ===")
-    print(f"BOUNDARY_SNAP_SECONDS=8: median={median_8:.2f}s, max={max_8:.2f}s, shifts={', '.join(f'{x:.2f}' for x in shifts_8)}")
-    print(f"BOUNDARY_SNAP_SECONDS=4: median={median_4:.2f}s, max={max_4:.2f}s, shifts={', '.join(f'{x:.2f}' for x in shifts_4)}")
+    for label, (results, shifts, dur_ok) in all_results.items():
+        if shifts:
+            shifts_sorted = sorted(shifts)
+            median = shifts_sorted[len(shifts_sorted)//2]
+            max_shift = max(shifts)
+            print(f"{label}: median={median:.2f}s, max={max_shift:.2f}s, shifts={', '.join(f'{x:.2f}' for x in shifts)}")
+        else:
+            print(f"{label}: N/A (baseline)")
 
     # Duration check
-    min_dur, max_dur = 15.0, 60.0
-    dur_ok_8 = all(min_dur <= r["end"] - r["start"] <= max_dur for r in snapped_8_results)
-    dur_ok_4 = all(min_dur <= r["end"] - r["start"] <= max_dur for r in snapped_4_results)
-    print(f"\nAll clips within 15-60s: 8s={dur_ok_8}, 4s={dur_ok_4}")
+    print(f"\nAll clips within 15-60s: ", end="")
+    for label, (results, shifts, dur_ok) in all_results.items():
+        if label != "Baseline":
+            print(f"{label}={dur_ok}, ", end="")
+    print()
 
     # Success bar summary (4 criteria)
     print(f"\n\n=== SUCCESS BAR (4 CRITERIA) ===")
-    for label, results, shifts, dur_ok in [
-        ("Baseline", baseline_results, None, True),
-        ("Snap 8s", snapped_8_results, shifts_8, dur_ok_8),
-        ("Snap 4s", snapped_4_results, shifts_4, dur_ok_4),
-    ]:
+    for label, (results, shifts, dur_ok) in all_results.items():
         ok, total = sum(1 for r in results if r["start_ok"]) + sum(1 for r in results if r["end_ok"]), len(results) * 2
         pct = ok / total * 100
         c1 = pct >= 90
         c2 = dur_ok
         if shifts:
-            c3 = (sorted(shifts)[len(shifts)//2]) <= 3.0
+            shifts_sorted = sorted(shifts)
+            c3 = shifts_sorted[len(shifts_sorted)//2] <= 3.0
             c4 = max(shifts) <= 8.0
         else:
             c3 = c4 = True
         print(f"\n{label}:")
         print(f"  C1: >=90% boundaries verified: {'PASS' if c1 else 'FAIL'} ({pct:.1f}%)")
         print(f"  C2: All clips 15-60s: {'PASS' if c2 else 'FAIL'}")
-        print(f"  C3: Median shift <= 3s: {'PASS' if c3 else 'FAIL'} ({median_8 if label=='Snap 8s' else median_4:.2f}s)" if shifts else f"  C3: Median shift <= 3s: N/A")
-        print(f"  C4: Max shift <= 8s: {'PASS' if c4 else 'FAIL'} ({max_8 if label=='Snap 8s' else max_4:.2f}s)" if shifts else f"  C4: Max shift <= 8s: N/A")
+        if shifts:
+            shifts_sorted = sorted(shifts)
+            median = shifts_sorted[len(shifts_sorted)//2]
+            max_shift = max(shifts)
+            print(f"  C3: Median shift <= 3s: {'PASS' if c3 else 'FAIL'} ({median:.2f}s)")
+            print(f"  C4: Max shift <= 8s: {'PASS' if c4 else 'FAIL'} ({max_shift:.2f}s)")
+        else:
+            print(f"  C3: Median shift <= 3s: N/A")
+            print(f"  C4: Max shift <= 8s: N/A")
         overall = "PASS" if (c1 and c2 and c3 and c4) else "FAIL"
         print(f"  OVERALL: {overall}")
 

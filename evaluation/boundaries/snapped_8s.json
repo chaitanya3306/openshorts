@@ -1,0 +1,77 @@
+{
+  "snap_seconds": 8,
+  "clips": [
+    {
+      "index": 1,
+      "title": "Why I Don't Use Pomodoro",
+      "baseline_start": 82.58,
+      "baseline_end": 128.2,
+      "snapped_start": 84.04,
+      "snapped_end": 127.88,
+      "start_type": "sentence_end",
+      "end_type": "sentence_start",
+      "start_shift": 1.460000000000008,
+      "end_shift": -0.3199999999999932
+    },
+    {
+      "index": 2,
+      "title": "Stop Wasting Time Planning in the Morning",
+      "baseline_start": 205.84,
+      "baseline_end": 248.4,
+      "snapped_start": 204.86,
+      "snapped_end": 256.15,
+      "start_type": "sentence_start",
+      "end_type": "sentence_end",
+      "start_shift": -0.9799999999999898,
+      "end_shift": 7.749999999999972
+    },
+    {
+      "index": 3,
+      "title": "Stop Taking Breaks Until You Do This",
+      "baseline_start": 269.68,
+      "baseline_end": 308.24,
+      "snapped_start": 271.0,
+      "snapped_end": 312.89,
+      "start_type": "sentence_end",
+      "end_type": "sentence_end",
+      "start_shift": 1.3199999999999932,
+      "end_shift": 4.649999999999977
+    },
+    {
+      "index": 4,
+      "title": "Kill Your Phone Addiction While Studying",
+      "baseline_start": 331.6,
+      "baseline_end": 376.44,
+      "snapped_start": 329.82,
+      "snapped_end": 376.44,
+      "start_type": "sentence_start",
+      "end_type": "no_boundary_in_range",
+      "start_shift": -1.7800000000000296,
+      "end_shift": 0.0
+    },
+    {
+      "index": 5,
+      "title": "The Reward System That Actually Works",
+      "baseline_start": 389.06,
+      "baseline_end": 435.5,
+      "snapped_start": 388.24,
+      "snapped_end": 432.28,
+      "start_type": "pause_start",
+      "end_type": "sentence_start",
+      "start_shift": -0.8199999999999932,
+      "end_shift": -3.2200000000000273
+    },
+    {
+      "index": 6,
+      "title": "Stop Lowering Your Own Standards",
+      "baseline_start": 447.3,
+      "baseline_end": 499.54,
+      "snapped_start": 451.0,
+      "snapped_end": 500.35,
+      "start_type": "sentence_end",
+      "end_type": "sentence_end",
+      "start_shift": 3.6999999999999886,
+      "end_shift": 0.8100000000000023
+    }
+  ]
+}
