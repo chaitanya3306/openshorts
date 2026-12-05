@@ -4,6 +4,14 @@
 *.mov
 *.mkv
 
+# Evaluation artifacts (images, videos)
+evaluation/**/*.jpg
+evaluation/**/*.jpeg
+evaluation/**/*.png
+evaluation/**/*.mp4
+evaluation/**/*.webm
+evaluation/**/*.mov
+
 # YOLO model
 *.pt
 
