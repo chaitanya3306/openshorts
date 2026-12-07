@@ -9,9 +9,9 @@ import os
 
 # Import boundary_snap lazily to avoid circular imports if needed
 try:
-    from boundary_snap import snap_clip_to_sentence_boundaries, get_boundary_params
+    from boundary_snap import snap_clip, get_boundary_params
 except ImportError:
-    snap_clip_to_sentence_boundaries = None
+    snap_clip = None
     get_boundary_params = None
 
 # USD per 1M tokens (input, output incl. thinking), from ai.google.dev pricing.
@@ -412,11 +412,11 @@ def snap_clip_to_words(start, end, words, video_duration,
     if new_end <= new_start or new_end - new_start < min_duration:
         return original
 
-    # Optional: sentence-boundary snapping
-    if snap_clip_to_sentence_boundaries is not None and get_boundary_params is not None:
+    # Optional: sentence-boundary snapping (dispatches to current or tiered policy)
+    if snap_clip is not None and get_boundary_params is not None:
         params = get_boundary_params()
         if params["boundary_snap_seconds"] > 0:
-            snapped_start, snapped_end, start_type, end_type = snap_clip_to_sentence_boundaries(
+            snapped_start, snapped_end, start_type, end_type = snap_clip(
                 new_start, new_end, words, video_duration,
                 min_duration, max_duration,
                 params["boundary_snap_seconds"],

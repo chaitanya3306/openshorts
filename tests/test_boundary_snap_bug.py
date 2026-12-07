@@ -9,7 +9,12 @@ import random
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from boundary_snap import snap_clip_to_sentence_boundaries, find_sentence_boundaries
+from boundary_snap import (
+    snap_clip_to_sentence_boundaries,
+    find_sentence_boundaries,
+    snap_clip,
+    snap_clip_tiered,
+)
 from clip_selection import snap_clip_to_words
 
 
@@ -343,6 +348,120 @@ def test_duration_repair_max_dur_not_inside_word():
     return True, f"Duration repair: end cut {snapped_end:.3f} not inside word, duration={dur:.3f}"
 
 
+def test_tiered_policy_equals_current_when_off():
+    """Test (a): with BOUNDARY_POLICY off (default), tiered output equals current snap on fixture data."""
+    words = make_sentence_words()
+    video_duration = 10.0
+    min_dur, max_dur = 1.0, 60.0
+
+    # Test several clips
+    test_clips = [
+        (1.5, 4.0),
+        (2.0, 4.0),
+        (0.5, 3.0),
+    ]
+
+    for start, end in test_clips:
+        # Get word-snapped input
+        ws, we = snap_clip_to_words(start, end, words, video_duration, min_dur, max_dur)
+
+        # Current policy (default)
+        current_start, current_end, c_stype, c_etype = snap_clip_to_sentence_boundaries(
+            ws, we, words, video_duration, min_dur, max_dur, 5.0
+        )
+
+        # Tiered policy with BOUNDARY_POLICY not set (should default to current)
+        tiered_start, tiered_end, t_stype, t_etype = snap_clip(
+            ws, we, words, video_duration, min_dur, max_dur, 5.0,
+            lead_pad=0.10, tail_pad=0.25, min_gap=0.4
+        )
+
+        if abs(current_start - tiered_start) > 1e-9 or abs(current_end - tiered_end) > 1e-9:
+            return False, f"Mismatch: current=({current_start:.3f}, {current_end:.3f}) tiered=({tiered_start:.3f}, {tiered_end:.3f}) for input ({ws:.3f}, {we:.3f})"
+
+    return True, "Tiered policy (default) equals current policy on fixture data"
+
+
+def test_tiered_policy_property_no_cut_inside_word():
+    """Test (b): property test with tiered - no cut inside word, duration 15-60s, max shift 8s."""
+    words = make_sentence_words()
+    video_duration = 10.0
+    min_dur, max_dur = 15.0, 60.0
+
+    for _ in range(100):
+        # Generate word-snapped clip
+        start, end = word_snap_random_clip(words, video_duration, min_dur, max_dur)
+
+        snapped_start, snapped_end, stype, etype = snap_clip_tiered(
+            start, end, words, video_duration, min_dur, max_dur, 8.0,
+            lead_pad=0.10, tail_pad=0.25, min_gap=0.2
+        )
+
+        # Check start cut not inside any word
+        for w in words:
+            if w["s"] < snapped_start < w["e"]:
+                return False, f"Start cut {snapped_start:.3f} inside word '{w['w']}' [{w['s']:.1f}, {w['e']:.1f}] (type={stype})"
+
+        # Check end cut not inside any word
+        for w in words:
+            if w["s"] < snapped_end < w["e"]:
+                return False, f"End cut {snapped_end:.3f} inside word '{w['w']}' [{w['s']:.1f}, {w['e']:.1f}] (type={etype})"
+
+        # Check duration bounds
+        dur = snapped_end - snapped_start
+        if dur + 1e-9 < min_dur or dur - 1e-9 > max_dur:
+            return False, f"Duration {dur:.3f} outside [{min_dur}, {max_dur}]"
+
+        # Check max shift from word-snapped input
+        if abs(snapped_start - start) > 8.0 + 1e-9:
+            return False, f"Start shift {abs(snapped_start - start):.3f} > 8s"
+        if abs(snapped_end - end) > 8.0 + 1e-9:
+            return False, f"End shift {abs(snapped_end - end):.3f} > 8s"
+
+    return True, "All 100 tiered clips: no cuts inside words, duration 15-60s, max shift 8s"
+
+
+def test_tiered_prefers_strong_over_closer_punct_only():
+    """Test (c): tiered prefers STRONG boundary over closer PUNCT_ONLY one."""
+    # Scenario:
+    # Word A ends at 1.0 with punctuation (gap 0.1s) -> PUNCT_ONLY boundary
+    # Word B ends at 2.0 with gap 0.3s -> STRONG boundary
+    # Clip proposed start at 1.1 (near PUNCT_ONLY), should prefer STRONG at 2.0
+    words = [
+        _word("First", 0.0, 0.5),
+        _word("sentence.", 0.5, 1.0),    # punctuation, gap 0.1s -> PUNCT_ONLY
+        _word("Second", 1.1, 1.6),        # NO GAP, capitalized
+        _word("sentence.", 1.6, 2.0),     # punctuation, gap 0.3s -> STRONG (gap >= 0.25)
+        _word("Third", 2.3, 2.8),
+        _word("sentence.", 2.8, 3.2),
+    ]
+    video_duration = 10.0
+    min_dur, max_dur = 1.0, 60.0
+
+    # Word-snap the proposed clip
+    ws, we = snap_clip_to_words(1.1, 5.0, words, video_duration, min_dur, max_dur)
+
+    # Apply tiered policy
+    snapped_start, snapped_end, stype, etype = snap_clip_tiered(
+        ws, we, words, video_duration, min_dur, max_dur, 8.0,
+        lead_pad=0.10, tail_pad=0.25, min_gap=0.2
+    )
+
+    # The STRONG boundary is at gap between "Second" (ends 1.6) and "sentence." (starts 2.0? wait)
+    # Actually: "Second" ends 1.6, "sentence." starts 1.6 (no gap), "sentence." ends 2.0, "Third" starts 2.3 (gap 0.3)
+    # So STRONG boundary is at 2.0 (end of "sentence.") with gap 0.3s to next word
+    # PUNCT_ONLY boundary is at 1.0 (end of "sentence.") with gap 0.1s
+
+    # Start proposed at 1.1, PUNCT_ONLY at 1.0 (shift 0.1), STRONG at 2.0 (shift 0.9)
+    # Tiered should prefer STRONG (shift 0.9) over PUNCT_ONLY (shift 0.1)
+    # So snapped_start should be ~1.9 (2.0 - 0.1 lead_pad)
+
+    if abs(snapped_start - 1.9) > 0.1:
+        return False, f"Expected start ~1.9 (STRONG boundary), got {snapped_start:.3f} (type={stype})"
+
+    return True, f"Tiered prefers STRONG (shift 0.9) over PUNCT_ONLY (shift 0.1): start={snapped_start:.3f}"
+
+
 def run_all_tests():
     tests = [
         ("test_no_cut_inside_word_property", test_no_cut_inside_word_property),
@@ -353,6 +472,9 @@ def run_all_tests():
         ("test_pause_boundary_not_inside_word", test_pause_boundary_not_inside_word),
         ("test_continuous_speech_no_cut_inside_word", test_continuous_speech_no_cut_inside_word),
         ("test_duration_repair_max_dur_not_inside_word", test_duration_repair_max_dur_not_inside_word),
+        ("test_tiered_policy_equals_current_when_off", test_tiered_policy_equals_current_when_off),
+        ("test_tiered_policy_property_no_cut_inside_word", test_tiered_policy_property_no_cut_inside_word),
+        ("test_tiered_prefers_strong_over_closer_punct_only", test_tiered_prefers_strong_over_closer_punct_only),
     ]
 
     print("Running bug demonstration tests...")
