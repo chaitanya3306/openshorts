@@ -355,7 +355,7 @@ class TestFilterQuoting:
         # Both generators must name their own file, never derive it from a
         # video title. This is the property that actually prevents the bug.
         import re
-        src = open("main.py").read()
+        src = open("main.py", encoding="utf-8").read()
         m = re.search(r'ass_path = os\.path\.join\(\s*output_dir,\s*f"([^"]+)"', src)
         assert m, "auto-caption .ass path not found"
         assert "{stem}" not in m.group(1), (
@@ -365,7 +365,7 @@ class TestFilterQuoting:
         # Clips render in parallel; a bare timestamp collides and lets one clip
         # burn another's captions.
         import re
-        src = open("main.py").read()
+        src = open("main.py", encoding="utf-8").read()
         m = re.search(r'ass_path = os\.path\.join\(\s*output_dir,\s*f"([^"]+)"', src)
         assert "uuid" in m.group(1), f"not unique per clip: {m.group(1)}"
 
@@ -433,4 +433,8 @@ class TestBurnWithMark:
         m.burn_subtitles("in.mp4", str(srt), "out.mp4")
         cmd = captured["cmd"]
         assert cmd[:5] == ["ffmpeg", "-y", "-i", "in.mp4", "-vf"]
-        assert cmd[5:8] == [cmd[5], "-c:a", "copy"] and cmd[-1] == "out.mp4"
+        # Audio now re-encoded with loudnorm by default (AUDIO_NORMALIZE=1)
+        # Check that loudnorm filter is applied and audio is AAC encoded
+        assert "-af" in cmd and "loudnorm=I=-14:TP=-2.0:LRA=11" in cmd[cmd.index("-af") + 1]
+        assert "-c:a" in cmd and "aac" in cmd[cmd.index("-c:a") + 1]
+        assert cmd[-1] == "out.mp4"
