@@ -1,0 +1,27 @@
+=== VIDEO 01 ===
+  Clip: Stop Using Pomodoro Timers
+     First word: 'and' (filler)
+  Clip: How to Maximize Your Capacity
+     First word: 'and' (filler)
+=== VIDEO 02 ===
+  Clip: The Dark Playground: Why Procrastinating Isn't Actually Fun
+     First word: 'now,' (filler)
+  Clip: Why Your Brain Sabotages You Before A Deadline
+     First word: 'so' (filler)
+  Clip: Your Life In Weeks: The Calendar That Changes Everything
+     First word: 'and' (filler)
+=== VIDEO 03 ===
+  Clip: Skill stacking: The secret to exponential income
+     First word: 'and' (filler)
+  Clip: The fastest way to attract what you want
+     First word: 'yeah' (filler)
+=== VIDEO 04 ===
+=== VIDEO 05 ===
+  Clip: Why You Actually Chose Your Tech Stack
+     First word: 'and' (filler)
+  Clip: How to scale your app: Using Redis as a caching layer for Python web frameworks
+     First word: 'now' (filler)
+=== VIDEO 06 ===
+=== VIDEO 07 ===
+  Clip: How to get back into Australia
+     First word: 'so' (filler)

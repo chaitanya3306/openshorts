@@ -1,0 +1,13 @@
+clip_id,critical_issues,duration_actual_duration,face_visibility_avg_faces_per_frame,face_visibility_face_visibility_pct,layout_confidence,layout_detected_layout,loudness_integrated_lufs,loudness_lra,loudness_meets_target,loudness_true_peak_db,overall_score,passed_checks,resolution_aspect_ratio,resolution_height,resolution_matches_target,resolution_width,subject_height_avg_subject_height_pct,subject_height_ideal_range_ratio,total_checks,warnings_count
+01_clip_2,FAIL: Loudness meets platform targets,47.631,1.0,90.0,0.6,SPLIT,-15.07,2.4,False,-0.88,60.0,3,0.5625,1920,True,1080,90.0,0.0,5,18
+01_clip_1,FAIL: Loudness meets platform targets,58.642,1.2,96.7,0.6,PANEL,-15.41,1.9,False,-0.98,60.0,3,0.5625,1920,True,1080,90.6,0.0,5,18
+01_clip_3,FAIL: Loudness meets platform targets,50.133,0.9,90.0,0.6,TRACK,-15.0,2.4,False,-0.5,60.0,3,0.5625,1920,True,1080,95.9,0.0,5,16
+01_clip_4,FAIL: Loudness meets platform targets,57.724,1.0,96.7,0.6,SPLIT,-15.17,1.9,False,-1.64,60.0,3,0.5625,1920,True,1080,97.0,0.103,5,17
+01_clip_5,FAIL: Loudness meets platform targets,44.127,1.0,93.3,0.6,SPLIT,-15.44,2.0,False,-1.57,60.0,3,0.5625,1920,True,1080,98.1,0.0,5,17
+01_clip_6,FAIL: Loudness meets platform targets,49.4,1.03,100.0,0.6,SPLIT,-15.57,2.7,False,-0.46,60.0,3,0.5625,1920,True,1080,89.0,0.067,5,18
+subtitled_1796476341_hooked_1796476342_01_clip_3,FAIL: Loudness meets platform targets,50.133,0.9,90.0,0.6,TRACK,-15.0,2.4,False,-0.5,60.0,3,0.5625,1920,True,1080,93.6,0.037,5,16
+subtitled_1796476400_hooked_1796476400_01_clip_4,FAIL: Loudness meets platform targets,57.724,1.0,100.0,0.6,TRACK,-15.17,1.9,False,-1.64,60.0,3,0.5625,1920,True,1080,94.8,0.1,5,16
+subtitled_1796476513_hooked_1796476513_01_clip_1,FAIL: Loudness meets platform targets,58.642,1.1,96.7,0.6,PANEL,-15.41,1.9,False,-0.98,60.0,3,0.5625,1920,True,1080,90.1,0.0,5,18
+subtitled_1796476575_hooked_1796476575_01_clip_5,FAIL: Loudness meets platform targets,44.127,1.0,93.3,0.6,SPLIT,-15.44,2.0,False,-1.57,60.0,3,0.5625,1920,True,1080,98.0,0.0,5,17
+subtitled_1796476663_hooked_1796476663_01_clip_2,FAIL: Loudness meets platform targets,47.631,0.93,86.7,0.6,SPLIT,-15.07,2.4,False,-0.88,60.0,3,0.5625,1920,True,1080,88.9,0.038,5,18
+subtitled_1796476732_hooked_1796476733_01_clip_6,FAIL: Loudness meets platform targets,49.4,1.03,100.0,0.6,SPLIT,-15.57,2.7,False,-0.46,60.0,3,0.5625,1920,True,1080,89.2,0.067,5,18

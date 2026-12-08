@@ -786,7 +786,7 @@ def render(clip_path, out_path, words=(), ranges=(), titles=(), hook_seconds=0.0
     of the clip that survive), "duration", "shots", "framed", "titles"}."""
     import cv2
     from ffmpeg_utils import (METADATA_SCRUB, QUALITY_FAST, escape_filter_value,
-                              video_encode_args)
+                              video_encode_args, audio_encode_args)
 
     try:
         cv2.setNumThreads(max(1, int(os.environ.get("PRO_THREADS", "2"))))
@@ -839,7 +839,7 @@ def render(clip_path, out_path, words=(), ranges=(), titles=(), hook_seconds=0.0
         command += ["-i", work_audio]
     command += ["-vf", finish, "-map", "0:v"]
     if work_audio:
-        command += ["-map", "1:a", "-c:a", "aac"]
+        command += ["-map", "1:a", *audio_encode_args()]
     command += [*video_encode_args(QUALITY_FAST), "-colorspace", "bt709",
                 "-color_primaries", "bt709", "-color_trc", "bt709",
                 *METADATA_SCRUB, "-movflags", "+faststart", out_path]

@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 from ffmpeg_utils import (video_encode_args, escape_filter_value, QUALITY,
-                          METADATA_SCRUB, finished_before_crash)
+                          METADATA_SCRUB, finished_before_crash, audio_encode_args)
 import gpu_decode
 
 
@@ -800,7 +800,7 @@ def burn_subtitles(video_path, srt_path, output_path, alignment=2, fontsize=16,
                           border_color=border_color, border_width=border_width,
                           bg_color=bg_color, bg_opacity=bg_opacity)
 
-    tail = ['-c:a', 'copy', *video_encode_args(QUALITY), *METADATA_SCRUB,
+    tail = [*audio_encode_args(), *video_encode_args(QUALITY), *METADATA_SCRUB,
             '-movflags', '+faststart']
     outputs = [output_path]
     size = _video_size(video_path) if mark else None

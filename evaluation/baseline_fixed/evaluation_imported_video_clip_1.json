@@ -1,0 +1,151 @@
+{
+  "clip_id": "imported_video_clip_1",
+  "metrics": {
+    "duration": {
+      "actual_duration": 28.529,
+      "target_duration": null,
+      "duration_match": null,
+      "mid_sentence_risk": false,
+      "warnings": [
+        "No target duration available (recipe missing); duration_match not evaluated"
+      ]
+    },
+    "resolution": {
+      "width": 1080,
+      "height": 1920,
+      "aspect_ratio": 0.5625,
+      "is_vertical": true,
+      "matches_target": true,
+      "letterboxing": false,
+      "pillarboxing": false,
+      "warnings": []
+    },
+    "loudness": {
+      "integrated_lufs": -13.64,
+      "true_peak_db": -1.8,
+      "lra": 2.3,
+      "meets_target": true,
+      "warnings": []
+    },
+    "layout": {
+      "detected_layout": "PANEL",
+      "source": "heuristic",
+      "confidence": 0.6,
+      "warnings": [
+        "Layout classified heuristically from face counts: PANEL. No layout_ranges or recipe available."
+      ]
+    },
+    "face_visibility": {
+      "face_visibility_pct": 86.7,
+      "frames_with_faces": 26,
+      "total_frames_sampled": 30,
+      "avg_faces_per_frame": 1.87,
+      "max_faces_per_frame": 3,
+      "warnings": [
+        "Multi-person detected (max 3 faces). Per-person visibility not tracked without track IDs."
+      ]
+    },
+    "subject_height": {
+      "avg_subject_height_pct": 36.5,
+      "min_subject_height_pct": 31.5,
+      "max_subject_height_pct": 41.7,
+      "ideal_range_ratio": 0.0,
+      "per_frame_heights": [
+        36.6,
+        38.5,
+        37.6,
+        35.8,
+        37.2,
+        36.2,
+        34.7,
+        34.7,
+        31.5,
+        33.0,
+        33.1,
+        34.0,
+        32.6,
+        32.3,
+        31.6,
+        39.7,
+        37.4,
+        36.8,
+        37.0,
+        37.9,
+        41.5,
+        34.2,
+        41.2,
+        41.7,
+        41.7,
+        41.4
+      ],
+      "warnings": [
+        "Average subject height 36.5% below ideal minimum 60% (too zoomed out)",
+        "Only 0% of frames have subject in ideal height range (60-80%)"
+      ]
+    },
+    "crop_stability": {
+      "avg_jitter_px": null,
+      "max_jitter_px": null,
+      "jitter_frames_pct": null,
+      "camera_path_available": false,
+      "measurement_type": "face_fallback",
+      "warnings": [
+        "MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring."
+      ],
+      "subject_movement_avg_px": 91.57,
+      "subject_movement_max_px": 571.05,
+      "subject_movement_jitter_pct": 91.3
+    },
+    "hook_position": {
+      "hook_present": false,
+      "hook_bbox": null,
+      "in_safe_zone": true,
+      "overlaps_face": false,
+      "overlaps_caption_zone": false,
+      "warnings": [
+        "No hook data in recipe"
+      ]
+    },
+    "caption_position": {
+      "captions_present": false,
+      "in_safe_zone": true,
+      "split_alignment_correct": null,
+      "warnings": [
+        "No subtitle file found"
+      ]
+    },
+    "mid_sentence": {
+      "start_cut_risk": null,
+      "end_cut_risk": null,
+      "start_gap": null,
+      "end_gap": null,
+      "words_at_boundaries": [],
+      "warnings": [
+        "No transcript available for mid-sentence cut detection"
+      ]
+    }
+  },
+  "summary": {
+    "overall_score": 85.7,
+    "passed_checks": 6,
+    "total_checks": 7,
+    "evaluated_checks": 7,
+    "critical_issues": [],
+    "warnings": [
+      "duration: No target duration available (recipe missing); duration_match not evaluated",
+      "layout: Layout classified heuristically from face counts: PANEL. No layout_ranges or recipe available.",
+      "face_visibility: Multi-person detected (max 3 faces). Per-person visibility not tracked without track IDs.",
+      "subject_height: Average subject height 36.5% below ideal minimum 60% (too zoomed out)",
+      "subject_height: Only 0% of frames have subject in ideal height range (60-80%)",
+      "crop_stability: MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.",
+      "hook_position: No hook data in recipe",
+      "caption_position: No subtitle file found",
+      "mid_sentence: No transcript available for mid-sentence cut detection",
+      "SKIP: Duration matches target (metric unavailable)",
+      "WARN: Subject height in ideal range >50%",
+      "SKIP: Crop stability acceptable (<5px/frame) (metric unavailable)",
+      "SKIP: No mid-sentence cut at start (metric unavailable)",
+      "SKIP: No mid-sentence cut at end (metric unavailable)"
+    ]
+  }
+}

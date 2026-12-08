@@ -9,7 +9,7 @@ import urllib.request
 import uuid
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-from ffmpeg_utils import video_encode_args, QUALITY, METADATA_SCRUB, finished_before_crash
+from ffmpeg_utils import video_encode_args, QUALITY, METADATA_SCRUB, finished_before_crash, audio_encode_args
 import gpu_decode
 
 
@@ -659,7 +659,7 @@ def _overlay_graph(x, y, duration):
 
 
 def _encode_tail():
-    return ['-c:a', 'copy', *video_encode_args(QUALITY), *METADATA_SCRUB,
+    return [*audio_encode_args(), *video_encode_args(QUALITY), *METADATA_SCRUB,
             '-movflags', '+faststart']
 
 

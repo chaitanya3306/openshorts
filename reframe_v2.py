@@ -32,7 +32,7 @@ import layout_ranges
 import split_layout
 import panel_layout
 from ffmpeg_utils import (video_encode_args, blurred_backdrop, escape_filter_value,
-                          QUALITY_FAST, METADATA_SCRUB)
+                          QUALITY_FAST, METADATA_SCRUB, audio_encode_args)
 
 ANALYSIS_MAX_WIDTH = 640
 
@@ -625,13 +625,15 @@ def encode_scenes(input_video, specs, orig_w, orig_h, out_w, out_h, fps,
             f.write(concat_list_content(segments))
         video_in = ["-f", "concat", "-safe", "0", "-i", list_path]
 
-    # Video (stream copy) + audio straight from the clip.
+    # Video (stream copy) + audio re-encoded with loudnorm for consistent -14 LUFS.
+    # The intermediate cut already applies loudnorm, but this ensures it's baked
+    # into the final delivery even if the cut's normalization was skipped or lost.
     _run([
         "ffmpeg", "-y", "-loglevel", "error",
         *video_in,
         "-i", input_video,
         "-map", "0:v:0", "-map", "1:a:0?",
-        "-c:v", "copy", "-c:a", "copy", *METADATA_SCRUB,
+        "-c:v", "copy", *audio_encode_args(), *METADATA_SCRUB,
         # +faststart moves the moov atom to the front so the browser <video>
         # can start playing before the whole file downloads. Without it the
         # in-app preview spins forever (download still works) — the moov

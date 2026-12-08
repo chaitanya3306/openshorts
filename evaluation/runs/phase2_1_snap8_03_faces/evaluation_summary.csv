@@ -1,0 +1,13 @@
+clip_id,critical_issues,duration_actual_duration,face_visibility_avg_faces_per_frame,face_visibility_face_visibility_pct,layout_confidence,layout_detected_layout,loudness_integrated_lufs,loudness_lra,loudness_meets_target,loudness_true_peak_db,overall_score,passed_checks,resolution_aspect_ratio,resolution_height,resolution_matches_target,resolution_width,subject_height_avg_subject_height_pct,subject_height_ideal_range_ratio,total_checks,warnings_count
+03_clip_1,FAIL: Loudness meets platform targets,33.5,1.0,100.0,0.6,TRACK,-15.48,4.9,False,-1.35,60.0,3,0.5625,1920,True,1080,87.8,0.033,5,16
+03_clip_2,,46.1,1.07,100.0,0.6,SPLIT,-14.9,2.0,True,-1.43,80.0,4,0.5625,1920,True,1080,87.8,0.0,5,16
+03_clip_3,FAIL: Loudness meets platform targets,46.88,0.97,96.7,0.6,TRACK,-15.34,3.3,False,-1.35,60.0,3,0.5625,1920,True,1080,85.8,0.034,5,16
+03_clip_4,,55.722,0.97,96.7,0.6,TRACK,-14.81,3.3,True,-1.73,80.0,4,0.5625,1920,True,1080,88.5,0.034,5,15
+03_clip_5,,38.705,1.0,100.0,0.6,TRACK,-14.84,4.6,True,-1.56,80.0,4,0.5625,1920,True,1080,91.7,0.0,5,15
+03_clip_6,,51.343,1.23,100.0,0.6,SPLIT,-14.77,3.3,True,-1.57,80.0,4,0.5625,1920,True,1080,84.5,0.1,5,16
+subtitled_1796486267_hooked_1796486267_03_clip_3,FAIL: Loudness meets platform targets,46.88,1.0,96.7,0.6,SPLIT,-15.34,3.3,False,-1.35,60.0,3,0.5625,1920,True,1080,84.6,0.034,5,17
+subtitled_1796486312_hooked_1796486312_03_clip_4,,55.722,1.0,96.7,0.6,SPLIT,-14.81,3.3,True,-1.73,80.0,4,0.5625,1920,True,1080,87.5,0.034,5,16
+subtitled_1796486365_hooked_1796486365_03_clip_1,FAIL: Loudness meets platform targets,33.5,1.0,100.0,0.6,TRACK,-15.48,4.9,False,-1.35,60.0,3,0.5625,1920,True,1080,88.7,0.033,5,16
+subtitled_1796486468_hooked_1796486468_03_clip_6,,51.343,1.23,100.0,0.6,SPLIT,-14.77,3.3,True,-1.57,80.0,4,0.5625,1920,True,1080,84.8,0.1,5,16
+subtitled_1796486474_hooked_1796486474_03_clip_2,,46.1,1.03,100.0,0.6,SPLIT,-14.9,2.0,True,-1.43,80.0,4,0.5625,1920,True,1080,87.5,0.0,5,16
+subtitled_1796486576_hooked_1796486576_03_clip_5,,38.705,1.1,100.0,0.6,SPLIT,-14.84,4.6,True,-1.56,80.0,4,0.5625,1920,True,1080,89.9,0.067,5,16

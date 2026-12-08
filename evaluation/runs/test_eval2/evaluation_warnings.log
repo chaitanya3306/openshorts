@@ -1,0 +1,69 @@
+
+=== 01_clip_2 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.1 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -0.9 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: GENERAL. No layout_ranges or recipe available.
+  [face_visibility] No frames provided for face detection
+  [subject_height] No frames or detections provided
+  [crop_stability] Could not evaluate crop stability: no camera_path in recipe and insufficient face detection data
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_3 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] True peak -0.5 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: GENERAL. No layout_ranges or recipe available.
+  [face_visibility] No frames provided for face detection
+  [subject_height] No frames or detections provided
+  [crop_stability] Could not evaluate crop stability: no camera_path in recipe and insufficient face detection data
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_1 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.4 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -1.0 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: GENERAL. No layout_ranges or recipe available.
+  [face_visibility] No frames provided for face detection
+  [subject_height] No frames or detections provided
+  [crop_stability] Could not evaluate crop stability: no camera_path in recipe and insufficient face detection data
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_4 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.2 LUFS outside target -14.0±1.0 LUFS
+  [layout] Layout classified heuristically from face counts: GENERAL. No layout_ranges or recipe available.
+  [face_visibility] No frames provided for face detection
+  [subject_height] No frames or detections provided
+  [crop_stability] Could not evaluate crop stability: no camera_path in recipe and insufficient face detection data
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_5 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.4 LUFS outside target -14.0±1.0 LUFS
+  [layout] Layout classified heuristically from face counts: GENERAL. No layout_ranges or recipe available.
+  [face_visibility] No frames provided for face detection
+  [subject_height] No frames or detections provided
+  [crop_stability] Could not evaluate crop stability: no camera_path in recipe and insufficient face detection data
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_6 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.6 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -0.5 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: GENERAL. No layout_ranges or recipe available.
+  [face_visibility] No frames provided for face detection
+  [subject_height] No frames or detections provided
+  [crop_stability] Could not evaluate crop stability: no camera_path in recipe and insufficient face detection data
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps

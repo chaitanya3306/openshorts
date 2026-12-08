@@ -1746,7 +1746,7 @@ def apply_watermark(video_path, output_path=None):
     tmp_path = (output_path or video_path) + ".wm.mp4"
     cmd = ["ffmpeg", "-y", "-i", video_path, "-i", logo_path,
            "-filter_complex", filt,
-           *video_encode_args(QUALITY), "-c:a", "copy", *METADATA_SCRUB,
+           *video_encode_args(QUALITY), *audio_encode_args(), *METADATA_SCRUB,
            "-movflags", "+faststart", tmp_path]
     result = gpu_decode.run(
         lambda on_gpu: gpu_decode.on_card(cmd, video_path) if on_gpu else cmd,
@@ -1996,7 +1996,10 @@ def process_video_to_vertical(input_video, final_output_video, aspect_ratio=ASPE
     mux = ['ffmpeg', '-y', '-i', silent_video_path]
     if os.path.exists(audio_track_path):
         mux += ['-i', audio_track_path]
-    mux += ['-c', 'copy', *METADATA_SCRUB, '-movflags', '+faststart', final_output_video]
+    # Re-encode audio with loudnorm for consistent -14 LUFS delivery.
+    # The intermediate cut already applies loudnorm, but this ensures it's baked
+    # into the final delivery even if the cut's normalization was skipped or lost.
+    mux += ['-c:v', 'copy', *audio_encode_args(), *METADATA_SCRUB, '-movflags', '+faststart', final_output_video]
     try:
         subprocess.run(mux, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         print(f"   ✅ Clip saved to {final_output_video}")

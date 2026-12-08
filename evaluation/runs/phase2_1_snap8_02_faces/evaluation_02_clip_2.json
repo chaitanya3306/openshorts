@@ -1,0 +1,144 @@
+{
+  "clip_id": "02_clip_2",
+  "metrics": {
+    "duration": {
+      "actual_duration": 56.1,
+      "target_duration": null,
+      "duration_match": null,
+      "mid_sentence_risk": null,
+      "warnings": [
+        "No target duration available (recipe missing); duration_match not evaluated"
+      ]
+    },
+    "resolution": {
+      "width": 1080,
+      "height": 1920,
+      "aspect_ratio": 0.5625,
+      "is_vertical": true,
+      "matches_target": true,
+      "letterboxing": false,
+      "pillarboxing": false,
+      "warnings": []
+    },
+    "loudness": {
+      "integrated_lufs": -15.21,
+      "true_peak_db": -1.61,
+      "lra": 4.7,
+      "meets_target": false,
+      "warnings": [
+        "Integrated loudness -15.2 LUFS outside target -14.0\u00b11.0 LUFS"
+      ]
+    },
+    "layout": {
+      "detected_layout": "TRACK",
+      "source": "heuristic",
+      "confidence": 0.6,
+      "warnings": [
+        "Layout classified heuristically from face counts: TRACK. No layout_ranges or recipe available."
+      ]
+    },
+    "face_visibility": {
+      "face_visibility_pct": 56.7,
+      "frames_with_faces": 17,
+      "total_frames_sampled": 30,
+      "avg_faces_per_frame": 0.57,
+      "max_faces_per_frame": 1,
+      "warnings": []
+    },
+    "subject_height": {
+      "avg_subject_height_pct": 70.3,
+      "min_subject_height_pct": 36.7,
+      "max_subject_height_pct": 98.5,
+      "ideal_range_ratio": 0.294,
+      "per_frame_heights": [
+        37.9,
+        37.9,
+        37.5,
+        36.7,
+        36.7,
+        92.4,
+        95.2,
+        94.7,
+        68.8,
+        66.9,
+        66.8,
+        67.3,
+        69.0,
+        98.4,
+        97.7,
+        98.5,
+        93.4
+      ],
+      "warnings": [
+        "Only 29% of frames have subject in ideal height range (60-80%)"
+      ]
+    },
+    "crop_stability": {
+      "avg_jitter_px": null,
+      "max_jitter_px": null,
+      "jitter_frames_pct": null,
+      "camera_path_available": false,
+      "measurement_type": "face_fallback",
+      "warnings": [
+        "MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring."
+      ],
+      "subject_movement_avg_px": 108.97,
+      "subject_movement_max_px": 330.22,
+      "subject_movement_jitter_pct": 100.0
+    },
+    "hook_position": {
+      "hook_present": null,
+      "hook_bbox": null,
+      "in_safe_zone": null,
+      "overlaps_face": null,
+      "overlaps_caption_zone": null,
+      "warnings": [
+        "No hook data in recipe"
+      ]
+    },
+    "caption_position": {
+      "captions_present": null,
+      "in_safe_zone": null,
+      "split_alignment_correct": null,
+      "warnings": [
+        "No subtitle file found"
+      ]
+    },
+    "mid_sentence": {
+      "start_cut_risk": null,
+      "end_cut_risk": null,
+      "start_gap": null,
+      "end_gap": null,
+      "words_at_boundaries": [],
+      "warnings": [
+        "Transcript has no word-level timestamps"
+      ]
+    }
+  },
+  "summary": {
+    "overall_score": 60.0,
+    "passed_checks": 3,
+    "total_checks": 5,
+    "evaluated_checks": 5,
+    "critical_issues": [
+      "FAIL: Loudness meets platform targets"
+    ],
+    "warnings": [
+      "duration: No target duration available (recipe missing); duration_match not evaluated",
+      "loudness: Integrated loudness -15.2 LUFS outside target -14.0\u00b11.0 LUFS",
+      "layout: Layout classified heuristically from face counts: TRACK. No layout_ranges or recipe available.",
+      "subject_height: Only 29% of frames have subject in ideal height range (60-80%)",
+      "crop_stability: MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.",
+      "hook_position: No hook data in recipe",
+      "caption_position: No subtitle file found",
+      "mid_sentence: Transcript has no word-level timestamps",
+      "SKIP: Duration matches target (metric unavailable)",
+      "WARN: Subject height in ideal range >50%",
+      "SKIP: Crop stability acceptable (<5px/frame) (metric unavailable)",
+      "SKIP: Hook in safe zone (metric unavailable)",
+      "SKIP: Captions in safe zone (metric unavailable)",
+      "SKIP: No mid-sentence cut at start (metric unavailable)",
+      "SKIP: No mid-sentence cut at end (metric unavailable)"
+    ]
+  }
+}

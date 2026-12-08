@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 import gemini_worker
 from edit_builder import build_filter_string
-from ffmpeg_utils import video_encode_args, QUALITY, METADATA_SCRUB
+from ffmpeg_utils import video_encode_args, QUALITY, METADATA_SCRUB, audio_encode_args
 
 
 class EditDecision(BaseModel):
@@ -530,7 +530,7 @@ class VideoEditor:
             '-i', input_path,
             '-vf', filter_string,
             *video_encode_args(QUALITY),
-            '-c:a', 'copy',
+            *audio_encode_args(),
             *METADATA_SCRUB,
             '-movflags', '+faststart',
             output_path

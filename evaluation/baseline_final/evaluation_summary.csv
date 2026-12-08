@@ -1,0 +1,6 @@
+clip_id,critical_issues,duration_actual_duration,face_visibility_avg_faces_per_frame,face_visibility_face_visibility_pct,layout_confidence,layout_detected_layout,loudness_integrated_lufs,loudness_lra,loudness_meets_target,loudness_true_peak_db,overall_score,passed_checks,resolution_aspect_ratio,resolution_height,resolution_matches_target,resolution_width,subject_height_avg_subject_height_pct,subject_height_ideal_range_ratio,total_checks,warnings_count
+imported_video_clip_1,,28.529,1.87,86.7,0.6,PANEL,-13.64,2.3,True,-1.8,80.0,4,0.5625,1920,True,1080,36.5,0.0,5,16
+imported_video_clip_2,,26.318,1.5,80.0,0.6,PANEL,-14.56,1.7,True,-2.5,80.0,4,0.5625,1920,True,1080,37.4,0.042,5,16
+imported_video_clip_3,,26.36,2.43,83.3,0.6,PANEL,-14.01,2.0,True,-1.97,80.0,4,0.5625,1920,True,1080,34.6,0.0,5,16
+imported_video_clip_4,,30.364,1.77,73.3,0.6,PANEL,-14.07,1.6,True,-3.1,80.0,4,0.5625,1920,True,1080,37.0,0.0,5,16
+imported_video_clip_5,,28.153,2.03,100.0,0.6,PANEL,-13.77,3.1,True,-2.12,80.0,4,0.5625,1920,True,1080,26.4,0.0,5,16

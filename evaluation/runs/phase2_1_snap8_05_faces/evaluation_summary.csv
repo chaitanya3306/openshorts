@@ -1,0 +1,13 @@
+clip_id,critical_issues,crop_stability_avg_jitter_px,crop_stability_jitter_frames_pct,crop_stability_max_jitter_px,duration_actual_duration,face_visibility_avg_faces_per_frame,face_visibility_face_visibility_pct,layout_confidence,layout_detected_layout,loudness_integrated_lufs,loudness_lra,loudness_meets_target,loudness_true_peak_db,overall_score,passed_checks,resolution_aspect_ratio,resolution_height,resolution_matches_target,resolution_width,subject_height_avg_subject_height_pct,subject_height_ideal_range_ratio,total_checks,warnings_count
+05_clip_1,,,,,30.9,0.4,30.0,0.6,SPLIT,-14.51,1.6,True,-1.78,60.0,3,0.5625,1920,True,1080,22.7,0.0,5,17
+05_clip_2,,0.0,0.0,0.0,36.403,0.0,0.0,0.6,GENERAL,-14.21,1.6,True,-1.55,66.7,4,0.5625,1920,True,1080,0.0,0.0,6,14
+05_clip_4,,,,,29.963,0.4,40.0,0.6,GENERAL,-14.26,2.1,True,-1.72,60.0,3,0.5625,1920,True,1080,23.1,0.0,5,16
+05_clip_3,,,,,32.032,0.47,16.7,0.6,PANEL,-14.79,1.9,True,-1.8,60.0,3,0.5625,1920,True,1080,22.5,0.0,5,17
+05_clip_5,,,,,33.767,0.2,20.0,0.6,GENERAL,-13.94,1.6,True,-1.89,60.0,3,0.5625,1920,True,1080,73.0,0.0,5,15
+05_clip_6,,,,,40.2,0.07,6.7,0.6,GENERAL,-14.51,1.8,True,-1.91,60.0,3,0.5625,1920,True,1080,21.3,0.0,5,16
+subtitled_1796488285_hooked_1796488285_05_clip_1,,,,,30.9,0.4,30.0,0.6,SPLIT,-14.51,1.6,True,-1.78,60.0,3,0.5625,1920,True,1080,22.8,0.0,5,17
+subtitled_1796488324_hooked_1796488324_05_clip_2,,0.0,0.0,0.0,36.403,0.0,0.0,0.6,GENERAL,-14.21,1.6,True,-1.55,66.7,4,0.5625,1920,True,1080,0.0,0.0,6,14
+subtitled_1796488369_hooked_1796488369_05_clip_6,,,,,40.2,0.07,6.7,0.6,GENERAL,-14.51,1.8,True,-1.91,60.0,3,0.5625,1920,True,1080,21.3,0.0,5,16
+subtitled_1796488411_hooked_1796488411_05_clip_3,,,,,32.032,0.43,16.7,0.6,PANEL,-14.79,1.9,True,-1.8,60.0,3,0.5625,1920,True,1080,22.6,0.0,5,17
+subtitled_1796488436_hooked_1796488436_05_clip_4,,,,,29.963,0.4,40.0,0.6,GENERAL,-14.26,2.1,True,-1.72,60.0,3,0.5625,1920,True,1080,23.1,0.0,5,16
+subtitled_1796488499_hooked_1796488499_05_clip_5,,,,,33.767,0.23,23.3,0.6,GENERAL,-13.94,1.6,True,-1.89,60.0,3,0.5625,1920,True,1080,67.0,0.143,5,15

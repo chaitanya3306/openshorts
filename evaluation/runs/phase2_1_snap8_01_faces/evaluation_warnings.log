@@ -1,0 +1,147 @@
+
+=== 01_clip_2 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.1 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -0.9 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 90.0% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 0% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_1 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.4 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -1.0 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: PANEL. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 6 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 90.6% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 0% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_3 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] True peak -0.5 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: TRACK. No layout_ranges or recipe available.
+  [subject_height] Average subject height 95.9% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 0% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_4 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.2 LUFS outside target -14.0±1.0 LUFS
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 97.0% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 10% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_5 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.4 LUFS outside target -14.0±1.0 LUFS
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 98.1% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 0% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== 01_clip_6 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.6 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -0.5 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 89.0% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 7% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== subtitled_1796476341_hooked_1796476342_01_clip_3 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] True peak -0.5 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: TRACK. No layout_ranges or recipe available.
+  [subject_height] Average subject height 93.6% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 4% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== subtitled_1796476400_hooked_1796476400_01_clip_4 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.2 LUFS outside target -14.0±1.0 LUFS
+  [layout] Layout classified heuristically from face counts: TRACK. No layout_ranges or recipe available.
+  [subject_height] Average subject height 94.8% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 10% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== subtitled_1796476513_hooked_1796476513_01_clip_1 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.4 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -1.0 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: PANEL. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 4 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 90.1% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 0% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== subtitled_1796476575_hooked_1796476575_01_clip_5 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.4 LUFS outside target -14.0±1.0 LUFS
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 98.0% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 0% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== subtitled_1796476663_hooked_1796476663_01_clip_2 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.1 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -0.9 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 88.9% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 4% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
+
+=== subtitled_1796476732_hooked_1796476733_01_clip_6 ===
+  [duration] No target duration available (recipe missing); duration_match not evaluated
+  [loudness] Integrated loudness -15.6 LUFS outside target -14.0±1.0 LUFS
+  [loudness] True peak -0.5 dBTP exceeds target -1.0 dBTP
+  [layout] Layout classified heuristically from face counts: SPLIT. No layout_ranges or recipe available.
+  [face_visibility] Multi-person detected (max 2 faces). Per-person visibility not tracked without track IDs.
+  [subject_height] Average subject height 89.2% above ideal maximum 80% (too zoomed in)
+  [subject_height] Only 7% of frames have subject in ideal height range (60-80%)
+  [crop_stability] MEASURES SUBJECT MOVEMENT, NOT CROP JITTER. Recipe camera_path required for actual crop stability measurement. Subject movement excluded from scoring.
+  [hook_position] No hook data in recipe
+  [caption_position] No subtitle file found
+  [mid_sentence] Transcript has no word-level timestamps
