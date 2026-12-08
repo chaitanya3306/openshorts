@@ -52,12 +52,12 @@ export function isEEAVisitor() {
 
 export function refineGeo() {
   if (typeof window === "undefined" || typeof window.fetch !== "function") return;
-  try { if (window.localStorage.getItem(GEO_KEY)) return; } catch (e) {}
+  try { if (window.localStorage.getItem(GEO_KEY)) return; } catch (e) { /* storage blocked */ }
   fetch("/cdn-cgi/trace", { cache: "no-store" })
     .then((r) => (r.ok ? r.text() : ""))
     .then((t) => {
       const m = /^loc=([A-Z]{2})$/m.exec(t || "");
-      if (m) { try { window.localStorage.setItem(GEO_KEY, m[1]); } catch (e) {} }
+      if (m) { try { window.localStorage.setItem(GEO_KEY, m[1]); } catch (e) { /* private mode */ } }
     })
     .catch(() => {});
 }
@@ -111,7 +111,6 @@ export function onConsentChange(fn) {
  * document that never loads it.
  */
 export function setConsent(choice) {
-  const before = getConsent();
   const next = {
     v: VERSION,
     ts: new Date().toISOString(),
@@ -122,9 +121,9 @@ export function setConsent(choice) {
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch (_) { /* private mode: the decision holds for this page at least */ }
+  } catch { /* private mode: the decision holds for this page at least */ }
 
-  listeners.forEach((fn) => { try { fn(getConsent()); } catch (_) { /* ignore */ } });
+  listeners.forEach((fn) => { try { fn(getConsent()); } catch { /* ignore */ } });
 
   applyConsent();
   return getConsent();

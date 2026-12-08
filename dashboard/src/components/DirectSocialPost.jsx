@@ -3,7 +3,7 @@ import {
   Instagram, Youtube, Plus, X, CheckCircle, AlertCircle,
   Loader2, Share2, Settings, LogOut, RefreshCw
 } from 'lucide-react';
-import { apiFetch, apiJson, QuotaError, openQuotaWall } from '../lib/api';
+import { apiFetch, QuotaError, openQuotaWall } from '../lib/api';
 import { track } from '../lib/analytics';
 
 const PLATFORM_INFO = {
@@ -25,15 +25,12 @@ export default function DirectSocialPost({
   jobId,
   clipIndex,
   clip,
-  onClose,
-  isManaged
+  onClose
 }) {
   const [accounts, setAccounts] = useState({});
-  const [loading, setLoading] = useState(false);
   const [connecting, setConnecting] = useState(null);
   const [posting, setPosting] = useState({});
   const [postResult, setPostResult] = useState(null);
-  const [showConnectModal, setShowConnectModal] = useState(null);
   const [formData, setFormData] = useState({
     title: clip?.video_title_for_youtube_short || 'Viral Short',
     description: clip?.video_description_for_instagram || clip?.video_description_for_tiktok || '',
@@ -171,7 +168,7 @@ export default function DirectSocialPost({
       if (!res.ok) {
         const errText = await res.text();
         let detail = errText;
-        try { detail = JSON.parse(errText).detail || errText; } catch { }
+        try { detail = JSON.parse(errText).detail || errText; } catch (_) { /* ignore parse error */ }
         throw new Error(detail);
       }
 
