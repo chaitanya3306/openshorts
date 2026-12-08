@@ -45,7 +45,9 @@ MIN_SCENE_SECONDS = split_layout.MIN_SCENE_SECONDS
 # together; below this they overlap and the tiles repeat shoulders.
 MIN_SEPARATION = 0.12
 
-PANEL_TIGHTNESS = float(os.environ.get("PANEL_TIGHTNESS", "0.85"))
+# Default 1.0: use full source height per tile, downscaling to tile (0.89x for 4-person grid)
+# to keep subjects in 60-80% height range. Override with PANEL_TIGHTNESS=0.85 for old behavior.
+PANEL_TIGHTNESS = float(os.environ.get("PANEL_TIGHTNESS", "1.0"))
 
 # Vertical bias: how far down from tile centre the crop is centered.
 # 0.30 centers on torso (better fill), 0.42 centers on face (original).
