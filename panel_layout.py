@@ -47,6 +47,11 @@ MIN_SEPARATION = 0.12
 
 PANEL_TIGHTNESS = float(os.environ.get("PANEL_TIGHTNESS", "0.85"))
 
+# Vertical bias: how far down from tile centre the crop is centered.
+# 0.30 centers on torso (better fill), 0.42 centers on face (original).
+# Lower bias = more body visible in tile, less headroom above head.
+PANEL_VERTICAL_BIAS = float(os.environ.get("PANEL_VERTICAL_BIAS", "0.30"))
+
 
 def tile_grid(count, out_w, out_h):
     """(columns, rows, tile_w, tile_h). Always a 2x2 grid, for 3 people or 4.
@@ -172,7 +177,7 @@ def panel_geometry(orig_w, orig_h, tile_w, tile_h, centre, tightness=None,
 
     cx, cy = centre[0], centre[1]
     x = max(0, min(int(round(cx - crop_w / 2.0)), orig_w - crop_w))
-    y = max(0, min(int(round(cy - crop_h * 0.42)), orig_h - crop_h))
+    y = max(0, min(int(round(cy - crop_h * PANEL_VERTICAL_BIAS)), orig_h - crop_h))
 
     result = (crop_w, crop_h, x - (x % 2), y - (y % 2))
     if return_upscale:
