@@ -57,7 +57,9 @@ MIN_SCENE_SECONDS = 2.5
 # upscales but leaves the OTHER speaker's shoulder visible in the corner when
 # the two sit close together. Tightening drops the neighbour out of frame at the
 # cost of some upscale: 0.8 on a 1080p source scales 972 -> 1080, i.e. 1.11x.
-SPLIT_TIGHTNESS = float(os.environ.get("SPLIT_TIGHTNESS", "0.8"))
+# Default 1.0: use full source height per half, downscaling to half-frame (0.89x)
+# to keep subjects in 60-80% height range. Override with SPLIT_TIGHTNESS=0.8 for old behavior.
+SPLIT_TIGHTNESS = float(os.environ.get("SPLIT_TIGHTNESS", "1.0"))
 
 
 # Two boxes overlapping by more than this are the same face reported twice.
